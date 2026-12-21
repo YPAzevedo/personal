@@ -189,17 +189,22 @@ function createContent(props) {
   return content;
 }
 
-// `still` stops everything that moves by itself; `paused` is the visitor's own switch.
+// Two different questions, so two flags:
+//   still    nothing may move by itself (paused with the switch, or the system asks for less motion)
+//   reduced  the system asks for less motion, so trips are short and the camera cuts
+// Neither ever stops things from gliding when someone moves them.
 function createMotion() {
   const query = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const motion = {
     paused: false,
     still: false,
+    reduced: false,
+    trip: (ms) => (motion.reduced ? Math.min(ms, 260) : ms),
     setPaused(paused) {
       motion.paused = paused;
       update();
       try {
-        localStorage.setItem('motion-paused', paused ? '1' : '');
+        localStorage.setItem('ambient-paused', paused ? '1' : '');
       } catch (e) {
         /* private window */
       }
@@ -207,10 +212,11 @@ function createMotion() {
     dispose: () => query && query.removeEventListener('change', update),
   };
   const update = () => {
-    motion.still = motion.paused || !!(query && query.matches);
+    motion.reduced = !!(query && query.matches);
+    motion.still = motion.paused || motion.reduced;
   };
   try {
-    motion.paused = !!localStorage.getItem('motion-paused');
+    motion.paused = !!localStorage.getItem('ambient-paused');
   } catch (e) {
     /* private window */
   }

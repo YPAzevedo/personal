@@ -9,9 +9,9 @@ export const gameConsole = () => ({
   behaviors: [Model((ctx) => buildConsole(ctx.kit)), Slot, Switches, Badge],
 });
 
-const timing = (n, { insert }, still) => {
+const timing = (n, { insert }, reduced) => {
   const t = { ...insert.defaults, ...((insert.overrides || {})[n] || {}) };
-  return still ? { ...t, off: 0, eject: 0, fly: 0, boot: 0, on: 140, camera: 'stay' } : t;
+  return reduced ? { ...t, off: 0, eject: 0, fly: 0, boot: 0, on: 140, camera: 'stay' } : t;
 };
 
 const Slot = {
@@ -33,7 +33,7 @@ const Slot = {
   on: {
     'media.insert'(s, { cart }, { config, motion, content }) {
       if (s.busy || cart === s.cart || !content.get(cart)) return;
-      const t = timing(s.inserts++, config, motion.still);
+      const t = timing(s.inserts++, config, motion.reduced);
       const out = begin(s, t, t.camera === 'wide' ? 'desk' : undefined, `Loading ${nice(content.get(cart).title)}`);
       const start = Math.max(t.off, s.cart ? t.eject * 0.5 : 0),
         seated = start + t.fly;
@@ -68,7 +68,7 @@ const Slot = {
     },
     'media.eject'(s, m, { config, motion }) {
       if (s.busy || !s.cart) return;
-      const t = timing(-1, config, motion.still);
+      const t = timing(-1, config, motion.reduced);
       const out = begin(s, t, undefined, 'Ejecting'),
         at = Math.max(t.off, t.eject * 0.5);
       s.cart = null;
@@ -160,7 +160,7 @@ const Switches = {
       const { lever, group } = model.switches[name],
         held = clock.now - (s.flicked[name] || -1e9) < 180;
       const up = SWITCHES[name].up ? SWITCHES[name].up(s) : held;
-      const k = motion.still ? 1 : Math.min(1, clock.dt * 18);
+      const k = Math.min(1, clock.dt * 18);
       lever.rotation.x += ((up ? -0.45 : 0.45) - lever.rotation.x) * k;
       lever.position.y += ((up ? 0.008 : 0) - lever.position.y) * k;
       group.scale.setScalar(group.scale.x + ((s.hover === name ? 1.12 : 1) - group.scale.x) * k);

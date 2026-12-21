@@ -169,7 +169,7 @@ const Wax = {
     },
   },
   frame(s, { model, clock, motion, props }) {
-    const k = motion.still ? 1 : Math.min(1, clock.dt * 4);
+    const k = Math.min(1, clock.dt * 4);
     s.wax.lerp(s.goal.wax, k);
     s.liquid.lerp(s.goal.liquid, k);
     s.clear += (s.goal.clear - s.clear) * k;

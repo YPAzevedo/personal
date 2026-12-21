@@ -23,7 +23,7 @@ export const CameraMan = {
       goal.pos.x += pointer.nx * 0.07 * sway * (pointer.inside ? 1 : 0) + Math.sin(clock.now / 5000) * 0.02 * sway;
       goal.pos.y += pointer.ny * 0.04 * sway * (pointer.inside ? 1 : 0);
     }
-    const k = motion.still ? 1 : 1 - Math.exp(-clock.dt * 2.4);
+    const k = motion.reduced ? 1 : 1 - Math.exp(-clock.dt * 2.4);
     s.pos.lerp(goal.pos, k);
     s.look.lerp(goal.look, k);
     camera.position.copy(s.pos);

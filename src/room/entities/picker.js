@@ -191,14 +191,14 @@ function lay(s, ctx) {
 const unit = (v) => Math.max(0, Math.min(1, v));
 
 function float(o, s, { clock, motion }) {
-  const still = motion.still,
+  const { still, reduced } = motion,
     since = clock.now - s.at,
     t = clock.now / 1000;
   const u = s.open
-    ? still
+    ? reduced
       ? 1
       : unit((since - 250 - o.k * 38) / 760)
-    : still
+    : reduced
       ? 0
       : 1 - unit((since - (s.items.length - 1 - o.k) * 18) / 420);
   o.holder.visible = o.shadow.visible = u > 0;
@@ -208,11 +208,11 @@ function float(o, s, { clock, motion }) {
   if (!u) return false;
 
   const e = s.open ? 1 - Math.pow(1 - u, 3) : u * u,
-    k = still ? 1 : 0.14;
+    k = Math.min(1, clock.dt * 9);
   o.sel += ((chosen ? 1 : 0) - o.sel) * k;
   o.hov += ((s.hover === o.part ? 1 : 0) - o.hov) * k;
   const bob = still ? 0 : Math.sin(t * 1.3 + o.k * 1.7) * o.r * 0.28,
-    pop = still ? 0 : unit(1 - (clock.now - o.pop) / 380);
+    pop = reduced ? 0 : unit(1 - (clock.now - o.pop) / 380);
   o.holder.position.lerpVectors(s.origin, o.pos, e);
   o.holder.position.y += Math.sin(Math.PI * e) * 0.07 + (bob + o.r * (0.9 * o.sel + 0.3 * o.hov)) * e;
   o.holder.scale.setScalar(

@@ -38,15 +38,14 @@ const Browse = {
       const list = ctx.content.list.map((c) => c.id).filter((id) => id !== s.out);
       if (s.open || !list.length) return;
       Object.assign(s, { open: true, list, front: 0, turn: 0, flip: false, flipped: 0 });
-      const { floatIn, stagger } = ctx.config.browse,
-        still = ctx.motion.still;
+      const { floatIn, stagger } = ctx.config.browse;
       return [
         { type: 'mode.enter', mode: 'browse' },
         ...list.map((id, i) => ({
           type: 'motion.follow',
           to: id,
           pose: () => ringPose(s, ctx, i),
-          ms: still ? 0 : floatIn,
+          ms: ctx.motion.trip(floatIn),
           delay: i * stagger,
           lift: [0.24, 0.1],
         })),
@@ -62,7 +61,7 @@ const Browse = {
       const back = s.list
         .filter((id) => id !== playing)
         .map((id, i) =>
-          home(s, ctx, id, { ms: ctx.motion.still ? 0 : returnTime, delay: i * stagger * 0.7, lift: [0.1, 0.24] }),
+          home(s, ctx, id, { ms: ctx.motion.trip(returnTime), delay: i * stagger * 0.7, lift: [0.1, 0.24] }),
         );
       return [
         ...back,
@@ -123,8 +122,8 @@ const Browse = {
       return go(s, ctx, s.front + step);
     },
   },
-  frame(s, { clock, motion }) {
-    const ease = (rate) => (motion.still ? 1 : Math.min(1, clock.dt * rate));
+  frame(s, { clock }) {
+    const ease = (rate) => (Math.min(1, clock.dt * rate));
     s.bob += ((s.hover ? 1 : 0) - s.bob) * ease(8);
     s.flipped += ((s.flip ? 1 : 0) - s.flipped) * ease(6);
     if (!s.drag) s.turn += (s.front - s.turn) * ease(10);
