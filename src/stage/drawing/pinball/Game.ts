@@ -18,6 +18,8 @@ import {
 } from "./layout.ts"
 
 export const BALLS = 3
+/** How fast the table runs. Lower gives more time to react and changes no shot. */
+const PACE = 0.8
 const STEP = 1 / 960 // seconds
 const GRAVITY = 98 // cm/s² down the slope: a little livelier than the toy
 const DRAG = 0.1
@@ -117,7 +119,7 @@ export class Game {
 
   /** Moves on by `dt` seconds and returns what happened. */
   advance(dt: number): ReadonlyArray<Event> {
-    this.clock += Math.min(dt, 0.05)
+    this.clock += Math.min(dt, 0.05) * PACE
     while (this.clock >= STEP) {
       this.clock -= STEP
       this.step()
