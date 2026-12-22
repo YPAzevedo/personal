@@ -1,4 +1,5 @@
 // The yago console: woodgrain wedge, badge, four working switches and a joystick.
+import { buildJoystick } from './joystick.js';
 import { mk, rrect } from '../canvas.js';
 function drawFace(c, wood) {
   var g = c.getContext('2d'),
@@ -200,43 +201,7 @@ export function buildConsole(kit) {
   });
   con.position.y = 0.003;
 
-  // joystick with its cable running back to the console
-  var joy = new T.Group();
-  joy.position.set(-0.19, 0, 0.53);
-  joy.rotation.y = 0.32;
-  scene.add(joy);
-  add(RB(0.075, 0.024, 0.075, 0.007), body, 0, 0.012, 0, joy);
-  add(new T.BoxGeometry(0.05, 0.002, 0.05), plastic2, 0, 0.0245, 0, joy, false);
-  add(
-    new T.CylinderGeometry(0.0085, 0.0085, 0.006, 24),
-    std({ color: 0xd8341f, roughness: 0.35, emissive: 0x3a0800, emissiveIntensity: 0.4 }),
-    -0.024,
-    0.026,
-    -0.024,
-    joy,
-  );
-  add(new T.CylinderGeometry(0.007, 0.015, 0.018, 20), std({ color: 0x0d0d10, roughness: 0.85 }), 0, 0.033, 0, joy);
-  var stick = add(
-    new T.CylinderGeometry(0.0045, 0.005, 0.06, 16),
-    std({ color: 0x0b0b0d, roughness: 0.4 }),
-    0.004,
-    0.06,
-    0.002,
-    joy,
-  );
-  stick.rotation.z = -0.12;
-  add(new T.SphereGeometry(0.0058, 16, 10), std({ color: 0x0b0b0d, roughness: 0.35 }), 0.0076, 0.089, 0.002, joy);
-  var cable = new T.CatmullRomCurve3([
-    new T.Vector3(-0.19 - 0.012, 0.006, 0.53 - 0.038),
-    new T.Vector3(-0.235, 0.004, 0.46),
-    new T.Vector3(-0.3, 0.004, 0.43),
-    new T.Vector3(-0.335, 0.004, 0.36),
-    new T.Vector3(-0.328, 0.006, 0.26),
-    new T.Vector3(-0.306, 0.014, 0.21),
-  ]);
-  add(new T.TubeGeometry(cable, 64, 0.0022, 8, false), std({ color: 0x08080a, roughness: 0.6 }), 0, 0, 0, scene, false);
-
+  scene.add(buildJoystick(kit));
   kit.contact(scene, 0, 0.18, 0.72, 0.4, 0, 0.55);
-  kit.contact(scene, -0.19, 0.53, 0.14, 0.14, 0.32, 0.6);
   return out;
 }
