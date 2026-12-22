@@ -26,7 +26,7 @@ const desk = (phone: boolean): Framing =>
   phone
     ? { look: [-0.1, 0.25, 0.06], from: [0, 0.32, 1], half: [0.74, 0.58] }
     : { look: [-0.03, 0.25, 0.06], from: [0, 0.32, 1], half: [0.66, 0.615] }
-const play: Framing = { look: [SCREEN.x, SCREEN.y - 0.035, SCREEN.z], from: [0, 0.05, 1], half: [0.3, 0.265] }
+const play: Framing = { look: [SCREEN.x, SCREEN.y - 0.035, SCREEN.z], from: [0, 0.05, 1], half: [0.285, 0.238] }
 const lamp = (phone: boolean): Framing =>
   phone
     ? { look: [LAMP.x, top * 0.29, LAMP.z], from: [0.26, 0.2, 1], half: [0.16, top * 0.84] }

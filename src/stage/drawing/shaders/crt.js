@@ -9,6 +9,8 @@ export var CRT_FS = [
   ' vec2 tc=uv*TS-0.5;vec2 i=floor(tc);vec2 f=tc-i;',
   ' f.x=clamp((f.x-0.5)*2.2+0.5,0.0,1.0);f.y=clamp((f.y-0.5)*5.0+0.5,0.0,1.0);',
   ' return texture2D(t,(i+f+0.5)/TS).rgb;}',
+  // one scanline over `rows` rows of the picture: 1 in its middle, dark between
+  'float scan(float y,float rows){float w=0.5-0.5*cos(6.28318*y*TS.y/rows);return 0.1+0.9*w;}',
   'void main(){',
   ' vec2 uv=vec2(vUv.x,1.0-vUv.y);',
   ' vec2 cc=uv-0.5;float dd=dot(cc,cc);',
@@ -36,10 +38,15 @@ export var CRT_FS = [
   ' vec2 h=vec2(7.0)/TS;vec3 ha=samp(cu+vec2(h.x,0.0))+samp(cu-vec2(h.x,0.0))+samp(cu+vec2(0.0,h.y))+samp(cu-vec2(0.0,h.y))+samp(cu+h)+samp(cu-h)+samp(cu+vec2(h.x,-h.y))+samp(cu+vec2(-h.x,h.y));',
   ' col+=ha/8.0*0.16*st;',
   // scanlines, with the interlaced field alternating line brightness
-  ' float sy=fract(cu.y*TS.y);float lum=clamp(dot(col,vec3(0.3,0.59,0.11)),0.0,1.0);',
-  ' col*=mix(1.0,0.35+0.65*sin(3.14159*sy),st*(1.0-0.45*lum))*(1.0+0.35*st);',
+  // a line is never thinner than about four and a half pixels, or a small screen would blur them away
+  ' float rows=max(1.0,fwidth(vUv.y)*TS.y*4.6);float whole=floor(rows);',
+  ' float ln=mix(scan(cu.y,whole),scan(cu.y,whole+1.0),smoothstep(0.35,0.65,rows-whole));',
+  ' float lum=clamp(dot(col,vec3(0.3,0.59,0.11)),0.0,1.0);',
+  // the beam is never quite off, so black is a dim blue-grey raster
+  ' col+=vec3(0.14,0.16,0.21)*st*float(beam)*(1.0-0.55*smoothstep(0.0,0.35,dd));',
+  ' col*=mix(1.0,ln,st*(1.0-0.3*lum))*(1.0+0.75*st);',
   ' col*=1.0+0.07*st*(mod(line,2.0)==field?1.0:-1.0);',
-  ' float px=vUv.x*960.0;float fw=fwidth(px);float mk=st*(1.0-smoothstep(0.6,1.2,fw));',
+  ' float px=vUv.x*960.0;px/=max(1.0,ceil(fwidth(px)*1.05));float mk=st*0.85;',
   ' float mx=mod(floor(px),3.0);vec3 m=vec3(1.0-0.4*mk);',
   ' if(mx<1.0)m.r=1.0;else if(mx<2.0)m.g=1.0;else m.b=1.0;',
   ' col*=m*(1.0+0.15*mk);',
