@@ -21,8 +21,8 @@ export interface Shot {
 export const ringCentre: Triple = [0.12, animation.browse.height, 0.42]
 
 const top = LAMP_H * LAMP.s
-const desk: Framing = { look: [0, 0.15, 0.06], from: [0, 0.34, 1], half: [0.62, 0.46] }
-const play: Framing = { look: [SCREEN.x, SCREEN.y - 0.025, SCREEN.z], from: [0, 0.05, 1], half: [0.3, 0.235] }
+const desk: Framing = { look: [0, 0.27, 0.06], from: [0, 0.3, 1], half: [0.62, 0.56] }
+const play: Framing = { look: [SCREEN.x, SCREEN.y - 0.035, SCREEN.z], from: [0, 0.05, 1], half: [0.3, 0.265] }
 const lamp = (phone: boolean): Framing =>
   phone
     ? { look: [LAMP.x, top * 0.29, LAMP.z], from: [0.26, 0.2, 1], half: [0.13, top * 0.84] }

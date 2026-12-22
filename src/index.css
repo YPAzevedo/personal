@@ -17,7 +17,7 @@ body{margin:0;background:#07080d}
 .signal>div{display:flex;align-items:center;gap:8px;justify-content:flex-end}
 .signal>div+div{margin-top:6px;color:#a3aabd}
 .dot{width:6px;height:6px;border-radius:50%}
-.hint{position:absolute;left:28px;top:96px;margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a3aabd;text-shadow:0 1px 6px rgba(0,0,0,.8);pointer-events:none}
+.hint{position:absolute;left:28px;top:96px;margin:0;max-width:190px;line-height:1.7;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a3aabd;text-shadow:0 1px 6px rgba(0,0,0,.8);pointer-events:none}
 .footer{position:absolute;left:28px;right:28px;bottom:24px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .footer .off{opacity:.45}
 .footer .count{color:#a3aabd}
