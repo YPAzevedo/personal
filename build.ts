@@ -9,6 +9,7 @@ const { outputs } = await Bun.build({
   entrypoints: ['src/index.html'],
   outdir,
   minify: true,
+  splitting: true,
   sourcemap: 'linked',
   target: 'browser',
   define: { 'process.env.NODE_ENV': JSON.stringify('production') },

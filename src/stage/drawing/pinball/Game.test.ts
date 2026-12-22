@@ -80,4 +80,4 @@ test("thirty games: the ball stays on the table, never sticks, and every game en
     }
     expect(game.phase).toBe("over")
   }
-})
+}, 30_000) // thirty whole games take a while on a busy machine

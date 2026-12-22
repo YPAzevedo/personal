@@ -1,10 +1,89 @@
-// Three.js plus the few add-ons the room uses, as one object.
-import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { GammaCorrectionShader } from 'three/examples/jsm/shaders/GammaCorrectionShader.js';
+/**
+ * The parts of Three.js the room is built from. They are named one by one, not
+ * spread from the whole library, so everything else stays out of the download.
+ */
+import {
+  AdditiveBlending,
+  BackSide,
+  BoxGeometry,
+  BufferGeometry,
+  CanvasTexture,
+  CatmullRomCurve3,
+  CircleGeometry,
+  Color,
+  CylinderGeometry,
+  DoubleSide,
+  Euler,
+  ExtrudeGeometry,
+  Float32BufferAttribute,
+  Group,
+  LatheGeometry,
+  LinearFilter,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  PMREMGenerator,
+  PointLight,
+  Quaternion,
+  RepeatWrapping,
+  RingGeometry,
+  Scene,
+  ShaderMaterial,
+  Shape,
+  SphereGeometry,
+  Sprite,
+  SpriteMaterial,
+  sRGBEncoding,
+  TextureLoader,
+  TorusGeometry,
+  TubeGeometry,
+  Vector2,
+  Vector3,
+  Vector4
+} from "three"
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
 
-export const T = { ...THREE, RoundedBoxGeometry, EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, GammaCorrectionShader };
+export const T = {
+  AdditiveBlending,
+  BackSide,
+  BoxGeometry,
+  BufferGeometry,
+  CanvasTexture,
+  CatmullRomCurve3,
+  CircleGeometry,
+  Color,
+  CylinderGeometry,
+  DoubleSide,
+  Euler,
+  ExtrudeGeometry,
+  Float32BufferAttribute,
+  Group,
+  LatheGeometry,
+  LinearFilter,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  PMREMGenerator,
+  PointLight,
+  Quaternion,
+  RepeatWrapping,
+  RingGeometry,
+  RoundedBoxGeometry,
+  Scene,
+  ShaderMaterial,
+  Shape,
+  SphereGeometry,
+  Sprite,
+  SpriteMaterial,
+  sRGBEncoding,
+  TextureLoader,
+  TorusGeometry,
+  TubeGeometry,
+  Vector2,
+  Vector3,
+  Vector4
+}

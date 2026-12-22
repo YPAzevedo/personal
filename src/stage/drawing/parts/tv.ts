@@ -8,6 +8,7 @@ import { pix } from "../canvas.js"
 import type { Drawable } from "../drawable.ts"
 import type { Frame, Part, Reachable, Report } from "../frame.ts"
 import type { Kit } from "../models/kit.js"
+import { fuse } from "../models/fuse.ts"
 import { buildTv, SCREEN } from "../models/tv.js"
 import { createBeeper } from "../screen/beep.js"
 import { Boot, Broadcast, programFor, Snow } from "../screen/programs.js"
@@ -43,6 +44,7 @@ export const makeTv = (kit: Kit, world: World, options: {
   const tube = new Tube(T)
   const model = buildTv(kit, tube.material)
   const light = makeGlow(world)
+  fuse(model.object)
   world.add(model.object)
   reachable.set(Target.Screen(), { nodes: [model.screenMesh] })
 

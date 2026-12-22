@@ -5,10 +5,11 @@ import { CRT_VS, CRT_FS } from '../shaders/crt.js';
 export class Tube {
   constructor(T) {
     this.T = T;
+    // both pictures are read back or uploaded every frame, so they live in main memory
     this.input = mk(320, 240); //  what programs draw on
-    this.ctx = /** @type {CanvasRenderingContext2D} */ (this.input.getContext('2d'));
+    this.ctx = /** @type {CanvasRenderingContext2D} */ (this.input.getContext('2d', { willReadFrequently: true }));
     this.glow = mk(320, 240); //   the same picture after phosphor persistence
-    this.glowCtx = this.glow.getContext('2d');
+    this.glowCtx = this.glow.getContext('2d', { willReadFrequently: true });
     this.glowCtx.fillRect(0, 0, 320, 240);
     this.probe = mk(16, 12).getContext('2d', { willReadFrequently: true });
     this.texture = new T.CanvasTexture(this.glow);

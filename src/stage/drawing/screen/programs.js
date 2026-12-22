@@ -20,21 +20,39 @@ const still = (paint) => {
   return thresh(c);
 };
 
+// Real noise, made once. Every frame takes each line from a different place in it, which
+// nobody can tell from new noise and costs a fraction of it.
+const NOISE = 65536;
+const noise = () => {
+  const px = new Uint32Array(NOISE + 320);
+  for (let i = 0; i < px.length; i++) {
+    const v = (Math.random() * 150) | 0;
+    px[i] = 0xff000000 | (Math.min(255, v + 14) << 16) | (v << 8) | v;
+  }
+  return px;
+};
+const dimmed = (px) =>
+  px.map((p) => {
+    const v = ((p & 255) * 0.7) | 0;
+    return 0xff000000 | (Math.min(255, v + 14) << 16) | (v << 8) | v;
+  });
+
 // No cartridge: snow.
 export class Snow {
   constructor(env) {
     this.env = env;
     this.action = null;
     this.image = mk(320, 240).getContext('2d').createImageData(320, 240);
+    this.px = new Uint32Array(this.image.data.buffer);
+    this.bright = noise();
+    this.dim = dimmed(this.bright); // every third line is weaker
     this.fresh = true;
   }
   draw(ctx) {
     if (this.fresh || !this.env.still()) {
-      const px = new Uint32Array(this.image.data.buffer);
-      for (let i = 0; i < px.length; i++) {
-        let v = (Math.random() * 150) | 0;
-        if (((i / 320) | 0) % 3 === 0) v = (v * 0.7) | 0;
-        px[i] = 0xff000000 | (Math.min(255, v + 14) << 16) | (v << 8) | v;
+      for (let y = 0; y < 240; y++) {
+        const from = (Math.random() * NOISE) | 0;
+        this.px.set((y % 3 ? this.bright : this.dim).subarray(from, from + 320), y * 320);
       }
       this.fresh = false;
     }

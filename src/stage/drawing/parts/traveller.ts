@@ -36,7 +36,7 @@ export class Traveller {
       : null
   }
 
-  frame({ dt, now }: Frame) {
+  frame({ dt, now }: Pick<Frame, "dt" | "now">) {
     if (this.pose === null) return
     const { object, trip } = this
     const goal = this.pose()

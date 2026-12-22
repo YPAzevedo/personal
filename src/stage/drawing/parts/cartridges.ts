@@ -8,6 +8,7 @@ import type { Drawable } from "../drawable.ts"
 import { approach, type Frame, type Part, type Reachable, type Report } from "../frame.ts"
 import { buildBox } from "../models/box.js"
 import { CartridgeFactory } from "../models/cartridge.js"
+import { fuse } from "../models/fuse.ts"
 import type { Kit } from "../models/kit.js"
 import { ringCentre } from "../shots.ts"
 import { type Pose, Traveller, type Trip } from "./traveller.ts"
@@ -34,17 +35,20 @@ export const makeCartridges = (kit: Kit, world: World, options: {
 }): Cartridges => {
   const { drawables, lean, reachable, report, site } = options
   const box = buildBox(kit)
+  fuse(box.object)
   world.add(box.object)
   const light = ringLight(world)
   const factory = new CartridgeFactory(kit.T, kit.env)
   const spin = { turn: 0, flipped: 0, bob: 0, drag: null as { readonly from: number; readonly across: boolean } | null }
   let ring: Scene["ring"] = null
-  let clock: Frame = { now: performance.now(), dt: 0, still: false }
+  let clock: Frame = { now: performance.now(), dt: 0, still: false, castMoved: () => {} }
+  let replaced = true // a cartridge was put somewhere without travelling there
 
   const make = (index: number, drawable: Drawable) => {
     const model = factory.build(drawable, site.name)
+    const fused = fuse(model.object)
     world.add(model.object)
-    return { id: drawable.id, index, model, traveller: new Traveller(model.object), place: null as Place | null }
+    return { id: drawable.id, index, model, fused, traveller: new Traveller(model.object), place: null as Place | null }
   }
   let carts = [...drawables.values()].map((drawable, index) => make(index, drawable))
 
@@ -130,6 +134,7 @@ export const makeCartridges = (kit: Kit, world: World, options: {
         (before._tag !== "Ringed" || place._tag !== "Ringed" || before.index === place.index)
       if (same) continue
       cart.place = place
+      replaced = true
       if (place._tag === "Held") continue
       const order = before?._tag === "Ringed" ? before.index : 0
       const trip = before === null ? { ms: 0 } : tripFor(before, place, order, scene)
@@ -152,6 +157,8 @@ export const makeCartridges = (kit: Kit, world: World, options: {
       spin.flipped = approach(spin.flipped, ring?.flipped === true ? 1 : 0, 6, frame.dt)
       if (spin.drag === null && ring !== null) spin.turn = approach(spin.turn, ring.front, 10, frame.dt)
       light.intensity = approach(light.intensity, ring === null ? 0 : 1.8, 3, frame.dt)
+      if (replaced || ring !== null || spin.bob > 0.002 || carts.some(({ traveller }) => traveller.travelling)) frame.castMoved()
+      replaced = false
       for (const { model, place, traveller } of carts) {
         traveller.frame(frame)
         const near = place?._tag === "Ringed" && !traveller.travelling
@@ -179,9 +186,10 @@ export const makeCartridges = (kit: Kit, world: World, options: {
     // labels are painted on canvas, so they are painted again once the web fonts are in
     repaint: () => {
       factory.forgetTextures()
-      for (const { model } of carts) {
+      for (const { fused, model } of carts) {
         world.remove(model.object)
         model.dispose()
+        for (const geometry of fused) geometry.dispose()
       }
       carts = [...drawables.values()].map((drawable, index) => make(index, drawable))
       if (shown !== null) {

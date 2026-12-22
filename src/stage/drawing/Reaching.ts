@@ -3,6 +3,7 @@ import { type Object3D, type PerspectiveCamera, Raycaster, Vector3 } from "three
 import type { PinOptions } from "../services/Stage.ts"
 import type { Reach, Reachable } from "./frame.ts"
 
+const REST = 6 // frames between looks under a pointer that isn't moving
 const MIN_SIZE = 28 // px: small objects still get a comfortable area
 
 interface Rect {
@@ -26,7 +27,11 @@ export class Reaching implements Reachable {
   readonly pointer = { inside: false, clientX: 0, clientY: 0, x: 0, y: 0 }
   private readonly reaches = new Map<string, Reach>()
   private readonly ray = new Raycaster()
+  private readonly written = new WeakMap<HTMLElement, string>()
   private hot: string | null = null
+  private touched: Target | null = null
+  private wait = 0
+  private view = { left: 0, top: 0, width: 1, height: 1 }
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -45,7 +50,8 @@ export class Reaching implements Reachable {
   }
 
   aim(clientX: number, clientY: number) {
-    const r = this.canvas.getBoundingClientRect()
+    const r = this.view = this.canvas.getBoundingClientRect()
+    this.wait = 0
     Object.assign(this.pointer, {
       inside: true,
       clientX,
@@ -90,7 +96,7 @@ export class Reaching implements Reachable {
   bounds(target: Target): Rect | null {
     const reach = this.get(target)
     if (reach === undefined) return null
-    const r = this.canvas.getBoundingClientRect()
+    const r = this.view
     const corner = new Vector3()
     const edge = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }
     for (const node of reach.frame ?? reach.nodes) {
@@ -113,10 +119,14 @@ export class Reaching implements Reachable {
 
   /** Lays every pinned element over its object, and works out what is hot. */
   frame(dragging: boolean, usingKeys: boolean) {
-    const view = this.canvas.getBoundingClientRect()
-    const touched = this.pointer.inside && !dragging ? this.under() : null
-    this.canvas.style.cursor = touched === null ? "default" : "pointer"
-    this.hot = touched === null ? null : keyOf(touched)
+    const view = this.view = this.canvas.getBoundingClientRect() // read once, before anything is written
+    if (!this.pointer.inside || dragging) this.touched = null
+    else if (this.wait-- <= 0) {
+      this.touched = this.under()
+      this.wait = REST
+    }
+    this.canvas.style.cursor = this.touched === null ? "default" : "pointer"
+    this.hot = this.touched === null ? null : keyOf(this.touched)
     for (const [element, { strip, target }] of this.pins) {
       if (this.hot === null && usingKeys && element === document.activeElement) this.hot = keyOf(target)
       const bounds = this.bounds(target)
@@ -127,9 +137,14 @@ export class Reaching implements Reachable {
       const top = Math.max(0, whole.y - view.top + whole.h * from)
       const right = Math.min(view.width, whole.x - view.left + whole.w)
       const bottom = Math.min(view.height, whole.y - view.top + whole.h * to)
-      element.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`
-      element.style.width = `${Math.max(MIN_SIZE, right - left).toFixed(1)}px`
-      element.style.height = `${Math.max(MIN_SIZE, bottom - top).toFixed(1)}px`
+      this.place(element, left, top, Math.max(MIN_SIZE, right - left), Math.max(MIN_SIZE, bottom - top))
     }
+  }
+
+  private place(element: HTMLElement, x: number, y: number, w: number, h: number) {
+    const style = `transform:translate(${x.toFixed(0)}px, ${y.toFixed(0)}px);width:${w.toFixed(0)}px;height:${h.toFixed(0)}px`
+    if (this.written.get(element) === style) return
+    this.written.set(element, style)
+    element.style.cssText = style
   }
 }

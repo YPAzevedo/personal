@@ -8,6 +8,8 @@ export interface Frame {
   readonly dt: number
   /** Nothing may move by itself. People can still move things. */
   readonly still: boolean
+  /** Says that something which casts a shadow moved. Until then, shadows are not drawn again. */
+  readonly castMoved: () => void
 }
 
 /** One thing in the room. It follows its own slice of the scene and knows no other part. */

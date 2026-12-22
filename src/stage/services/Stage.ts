@@ -1,9 +1,9 @@
-import { Context, Effect, Layer, Queue, type Scope, Schema, Stream } from "effect"
+import { Context, Effect, Layer, Option, Queue, type Scope, Schema, Stream } from "effect"
 import { UiSchema } from "effect/ui"
 import type { Scene } from "#domain/Scene"
 import { Target } from "#domain/Target"
 import type { Site } from "#site"
-import { Drawing } from "../drawing/Drawing.ts"
+import type { Drawing } from "../drawing/Drawing.ts"
 
 /** What the room reports: facts only. What they mean is for `update` to decide. */
 export const stageFacts = {
@@ -25,6 +25,12 @@ export type StageFact = typeof StageFact.Type
 export class StageUnavailable extends Schema.TaggedError<StageUnavailable>()("StageUnavailable", {
   cause: Schema.Defect()
 }) {}
+
+/** Three.js and the models are most of the site, so they load on their own while the page is already usable. */
+const loadDrawing = Effect.tryPromise({
+  try: () => import("../drawing/Drawing.ts"),
+  catch: (cause) => new StageUnavailable({ cause })
+})
 
 export interface PinOptions {
   readonly target: Target
@@ -54,9 +60,14 @@ export class Stage extends Context.Service<Stage, {
       attach: (canvas, site, scenes) =>
         Stream.callback<StageFact, StageUnavailable>(Effect.fnUntraced(function*(facts) {
           const report = (fact: StageFact) => Queue.offerUnsafe(facts, fact)
+          const { Drawing, loadLettering } = yield* loadDrawing
+          // painting everything twice is worse than a short wait, but a slow font must not hold up the room
+          const lettering = loadLettering()
+          const inTime = yield* Effect.promise(() => lettering.catch(() => {})).pipe(Effect.timeoutOption("700 millis"))
+          const late = Option.isNone(inTime) ? lettering : null
           const room = yield* Effect.acquireRelease(
             Effect.try({
-              try: () => new Drawing(canvas, site, pins, report),
+              try: () => new Drawing(canvas, site, pins, report, late),
               catch: (cause) => new StageUnavailable({ cause })
             }),
             (room) =>

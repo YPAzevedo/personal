@@ -3,6 +3,7 @@ import { Target } from "#domain/Target"
 import type { Scene as World } from "three"
 import { StageFact } from "../../services/Stage.ts"
 import { approach, type Part, type Reachable, type Report } from "../frame.ts"
+import { fuse } from "../models/fuse.ts"
 import type { Kit } from "../models/kit.js"
 import { buildPinball, onField } from "../models/pinball.js"
 import { type Event, Game } from "../pinball/Game.ts"
@@ -29,6 +30,16 @@ export const makePinball = (kit: Kit, world: World, options: {
 }): Pinball => {
   const { reachable, report } = options
   const model = buildPinball(kit)
+  // the flippers and bumpers move, but each moves as one
+  const loose = [
+    ...SIDES.map((side) => model.flippers[side]!.group),
+    ...model.bumpers.map(({ group }: (typeof model.bumpers)[number]) => group),
+    ...model.kickers,
+    model.plunger,
+    model.ball
+  ]
+  for (const each of loose) fuse(each)
+  fuse(model.object, loose)
   world.add(model.object)
   reachable.set(Target.Pinball(), { nodes: model.parts })
   reachable.set(Target.Plunger(), { nodes: model.parts, frame: [model.knob] })
@@ -97,6 +108,11 @@ export const makePinball = (kit: Kit, world: World, options: {
     for (const event of game.advance(dt)) onEvent(event)
   }
 
+  const isMoving = () =>
+    game.phase === "playing" || pull > 0 || SIDES.some((side) => game.flippers[side].speed !== 0) ||
+    [...glow.values()].some((amount) => amount > 0)
+  let moved = false
+
   const paint = (still: boolean, now: number, dt: number) => {
     const { ball, flippers, lit, phase, score } = game
     model.ball.position.set(...onField([ball.x, ball.y - (phase === "playing" ? 0 : pull * 1.1)], BALL))
@@ -160,8 +176,11 @@ export const makePinball = (kit: Kit, world: World, options: {
       active = scene.shot === "pinball"
     },
     // the ball waits where it is while nobody is at the table
-    frame: ({ dt, now, still }) => {
+    frame: ({ castMoved, dt, now, still }) => {
       if (active) drive(dt)
+      const moving = active && isMoving()
+      if (moving || moved) castMoved() // once more after it stops, for where it stopped
+      moved = moving
       paint(still, now, dt)
     }
   }

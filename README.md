@@ -47,6 +47,16 @@ Imports point one way: `domain ← services ← components ← App ← main`.
 3. A part reads the scene and never another part. If two parts must agree, the scene says so.
 4. `pinsOf` lists everything that can be pressed. Touch, mouse, keyboard and screen readers all use that one list.
 5. The motion switch stops what moves by itself. What a visitor moves must still glide.
+6. Shadows are kept until something moves. A part that moves anything casting a shadow calls `castMoved()` on the frame it was given.
+7. What never moves goes through `fuse`, which draws everything sharing a material at once. Name what does move, and it is left alone.
+
+## Staying fast
+
+- `models/fuse.ts` joins still objects, so a hundred screws cost what one does.
+- `Shadows.ts` redraws shadows only when something moved.
+- `Sharpness.ts` draws fewer pixels on a device that can't keep up, and only if that helps.
+- `Stage.ts` loads Three.js and the room on their own, so the page is usable before they arrive.
+- Name what you need from Three.js in `three.ts`. Nothing else is downloaded.
 
 ## Common changes
 
@@ -54,7 +64,6 @@ Imports point one way: `domain ← services ← components ← App ← main`.
 - **New kind of cartridge:** write a program with `draw`, `action` and `press`, and register it in `drawing/screen/programs.js`.
 - **The pinball table:** its shape is all in `drawing/pinball/layout.ts`. The ball, the model and the artwork read the same numbers, so moving a bumper moves all three. Rules and physics are in `Game.ts`, and its tests play thirty games to catch a ball that sticks or escapes.
 - **New camera view:** add its name to `Scene.shot` and its framing to `drawing/shots.ts`.
-
 - **Another poster:** replace `drawing/art/battle-of-ai.webp`. The current one is drawn by `assets/poster/art.py` and aged by `age.py`; `render.sh` runs both.
 
 ## Pinned versions

@@ -5,7 +5,7 @@ import { ACESFilmicToneMapping, PCFSoftShadowMap, PerspectiveCamera, Scene as Wo
 import { type PinOptions, StageFact } from "../services/Stage.ts"
 import { LABEL_FONTS } from "./art/labels.js"
 import { drawableOf } from "./drawable.ts"
-import type { Part, Report } from "./frame.ts"
+import type { Frame, Part, Report } from "./frame.ts"
 import { createKit } from "./models/kit.js"
 import { makeCamera } from "./parts/camera.ts"
 import { type Cartridges, makeCartridges } from "./parts/cartridges.ts"
@@ -17,9 +17,16 @@ import { makeRoom } from "./parts/room.ts"
 import { makeSwatches } from "./parts/swatches.ts"
 import { makeTv, type Television } from "./parts/tv.ts"
 import { Reaching } from "./Reaching.ts"
+import { Shadows } from "./Shadows.ts"
+import { Sharpness } from "./Sharpness.ts"
 import { T } from "./three.ts"
 
+const WARM_UP = 3000 // ms before frames are timed: the first ones compile shaders
 const TAP_SLOP = 6 // px of movement before a press becomes a drag
+
+/** Labels, the playfield and the badge are painted on canvases, so they need their fonts first. */
+export const loadLettering = (): Promise<unknown> =>
+  Promise.all(LABEL_FONTS.map((font: string) => document.fonts.load(font)))
 
 /**
  * The imperative edge of the app: Three.js, pointer events and the frame loop.
@@ -32,6 +39,10 @@ export class Drawing {
   private readonly tv: Television
   private readonly cartridges: Cartridges
   readonly pinball: Pinball
+  private readonly lens: Part
+  private readonly shadows: Shadows
+  private readonly sharpness = new Sharpness(Math.min(window.devicePixelRatio || 1, 1.75))
+  private readonly started = performance.now()
   private readonly parts: ReadonlyArray<Part>
   private readonly listeners = new AbortController()
   private readonly size = { w: 1, h: 1 }
@@ -44,10 +55,13 @@ export class Drawing {
     private readonly canvas: HTMLCanvasElement,
     site: Site,
     pins: ReadonlyMap<HTMLElement, PinOptions>,
-    private readonly report: Report
+    private readonly report: Report,
+    /** Settles when the fonts arrive, if they weren't here in time. */
+    lateLettering: Promise<unknown> | null
   ) {
     const renderer = this.renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
+    renderer.setPixelRatio(this.sharpness.ratio)
+    renderer.debug.checkShaderErrors = false // asking makes the browser wait for each shader
     renderer.toneMapping = ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.05
     renderer.shadowMap.enabled = true
@@ -73,12 +87,13 @@ export class Drawing {
       this.pinball,
       makeLamp(kit, world, site, reachable),
       makeSwatches(kit, world, { camera: this.camera, reachable, size }),
-      makeCamera(this.camera, { pointer, steady: this.tv.steady }),
-      makeLens(renderer, world, this.camera, { size, level: this.tv.level })
+      makeCamera(this.camera, { pointer, steady: this.tv.steady })
     ]
+    this.lens = makeLens(renderer, world, this.camera, { size, level: this.tv.level })
+    this.shadows = new Shadows(world)
 
     this.listen()
-    void Promise.all(LABEL_FONTS.map((font: string) => document.fonts.load(font))).then(() => {
+    void lateLettering?.then(() => {
       if (this.listeners.signal.aborted) return
       console.repaint()
       this.cartridges.repaint()
@@ -104,12 +119,27 @@ export class Drawing {
 
   private readonly frame = (now: number) => {
     this.request = requestAnimationFrame(this.frame)
-    const dt = Math.min(0.05, Math.max(0, now - this.last) / 1000)
+    const elapsed = Math.max(0, now - this.last)
     this.last = now
+    if (this.scene?.reading) return // the text version covers the room
+    this.sharpen(now, elapsed)
     this.measure()
     const still = this.scene === null || this.scene.paused || this.scene.reducedMotion
-    for (const part of this.parts) part.frame?.({ now: performance.now(), dt, still })
+    const frame: Frame = {
+      now: performance.now(),
+      dt: Math.min(50, elapsed) / 1000,
+      still,
+      castMoved: this.shadows.disturb
+    }
+    for (const part of this.parts) part.frame?.(frame)
+    this.shadows.frame()
+    this.lens.frame?.(frame)
     this.reaching.frame(this.press?.moved ?? false, this.scene?.usingKeys ?? false)
+  }
+
+  private sharpen(now: number, elapsed: number) {
+    if (now - this.started < WARM_UP || !this.sharpness.measure(elapsed)) return
+    this.renderer.setPixelRatio(this.sharpness.ratio)
   }
 
   private measure() {

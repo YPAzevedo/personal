@@ -4,6 +4,7 @@ import type { Site } from "#site"
 import { Color, type Scene as World, type Vector4 } from "three"
 import type { Part, Reachable } from "../frame.ts"
 import { approach } from "../frame.ts"
+import { fuse } from "../models/fuse.ts"
 import type { Kit } from "../models/kit.js"
 import { LAMP, LAVA_HT, LAVA_R } from "../models/lamp-size.js"
 import { buildLamp } from "../models/lamp.js"
@@ -17,6 +18,7 @@ const liquidColor = (liquid: string) => liquid === "clear" ? "#cfd6dc" : liquid
 export const makeLamp = (kit: Kit, world: World, site: Site, reachable: Reachable): Part => {
   const mood = MOODS[site.mood]
   const model = buildLamp(kit, mood)
+  fuse(model.object)
   world.add(model.object)
   reachable.set(Target.Lamp(), { nodes: model.parts })
   reachable.set(Target.LeaveLamp(), { nodes: model.parts })
