@@ -51,7 +51,7 @@ export const makeCartridges = (kit: Kit, world: World, options: {
   const poseIn = (index: number, place: Place): () => Pose =>
     Place.match(place, {
       Boxed: () => () => {
-        const at = box.slotPose(index)
+        const at = box.slotPose(index, drawables.size)
         at.p.y += spin.bob * 0.012 * (clock.still ? 1 : 0.55 + 0.45 * Math.sin(clock.now / 170 + index * 1.3))
         return at
       },
@@ -199,7 +199,8 @@ const ringLight = (world: World) => {
   light.target.position.set(ringCentre[0], 0.05, ringCentre[2])
   light.castShadow = true
   light.shadow.mapSize.set(1024, 1024)
-  Object.assign(light.shadow, { bias: -0.0005, radius: 5 })
+  Object.assign(light.shadow, { bias: -0.0004, normalBias: 0.0015 })
+  Object.assign(light.shadow.camera, { near: 0.2, far: 2.4 })
   world.add(light, light.target)
   return light
 }

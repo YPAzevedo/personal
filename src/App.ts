@@ -348,13 +348,14 @@ export const AppNoDeps = AppDef.make({
   view: (h, model) => {
     const { site } = h.props
     const playing = cartridgeOf(site, model.slot)
+    const hint = hintOf(model, site)
     return h.main.class("stage").attr("data-keys", model.usingKeys ? "on" : "off").children(
       h.canvas.attr("aria-hidden", "true").onMount(DrawRoom({ site, scene: sceneOf(model, site) })),
       h.header.class("header").children(
         h.div(h.h1(site.name), h.p.class("corner").children(site.role)),
         signal(h, model)
       ),
-      h.p.class("hint").attr("aria-hidden", "true").children(hintOf(model, site)),
+      hint !== null && h.p.class("hint").attr("aria-hidden", "true").children(hint),
       h.p.class("sr").children(
         "A dark desk with an old TV, a game console, a lava lamp and a cardboard box of cartridges. ",
         "Each cartridge is a page. Pick one to see it on the TV, or read everything as text."

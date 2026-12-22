@@ -132,8 +132,8 @@ const makeGlow = (world: World) => {
   beam.target.position.set(SCREEN.x, 0.05, 1.4)
   beam.castShadow = true
   beam.shadow.mapSize.set(1024, 1024)
-  Object.assign(beam.shadow, { bias: -0.0006, radius: 4 })
-  Object.assign(beam.shadow.camera, { near: 0.02, far: 3.5 })
+  Object.assign(beam.shadow, { bias: -0.0005, radius: 3 })
+  Object.assign(beam.shadow.camera, { near: 0.12, far: 3.5 })
   const bounce = new PointLight(0x9fb4d8, 0.35, 1.2, 2)
   bounce.position.set(0.32, 0.1, 0.3)
   world.add(beam, beam.target, bounce)

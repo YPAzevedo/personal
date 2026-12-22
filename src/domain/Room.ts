@@ -193,7 +193,7 @@ export const captionOf = (room: Room, site: Site): Caption | null => {
       title: front.title,
       detail: `${channelOf(room.mode.front)} / ${channelOf(ringOf(room, site).length - 1)}`,
       color: front.color,
-      hint: "Tap the sides or swipe to turn · swipe up to see the back · tap the desk to put them back"
+      hint: "Tap to play · swipe or use the arrows to turn · swipe up for the back · tap the desk to put them back"
     }
   }
   return room.mode._tag === "Recoloring"
@@ -201,16 +201,16 @@ export const captionOf = (room: Room, site: Site): Caption | null => {
       title: nameOf("wax", room.lamp.wax),
       detail: `IN ${nameOf("liquid", room.lamp.liquid).toUpperCase()}`,
       color: room.lamp.wax,
-      hint: "Tap a wax drop or a glass bead · tap the desk to go back"
+      hint: "Tap a wax drop or a glass bead, or use the arrows · tap the desk to go back"
     }
     : null
 }
 
-export const hintOf = (room: Room, site: Site): string => {
+export const hintOf = (room: Room, site: Site): string | null => {
   const playing = cartridgeOf(site, room.slot)
   return Mode.match(room.mode, {
-    Browsing: () => "Swipe or use the arrows. Tap the front cartridge to play",
-    Recoloring: () => "Pick a wax and a liquid. Arrows work too",
+    Browsing: (): string | null => null,
+    Recoloring: () => null,
     Loading: () => "Loading cartridge...",
     Desk: () =>
       playing === undefined

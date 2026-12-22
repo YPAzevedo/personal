@@ -1,11 +1,28 @@
 // Cartridge models: shell, label, moulded back, screws, seam and contacts.
 import { mk, rrect, seeded, fitText } from '../canvas.js';
 import { STYLES, drawLabel } from '../art/labels.js';
+import { wearLabel, wearOf, wornPlastic } from '../art/wear.js';
 
-function shellMaterial(T, S) {
+function shellMaterial(T, S, wear) {
   const looks = { pocket: [0xbdbab3, 0.55], grey: [0x8b8d97, 0.55], black: [0x1c1c21, 0.5] };
   const [color, roughness] = looks[S.shell];
-  return new T.MeshStandardMaterial({ color, roughness });
+  const map = new T.CanvasTexture(wornPlastic(wear));
+  map.encoding = T.sRGBEncoding;
+  // old plastic yellows, the pale shells most of all
+  const aged = new T.Color(color).lerp(new T.Color(0xc2a468), S.shell === 'black' ? 0.05 * wear.age : 0.12 + 0.36 * wear.age);
+  return new T.MeshStandardMaterial({ color: aged, roughness: roughness + 0.12 * wear.age, map });
+}
+
+// The label, with one upper corner that may have started to come away.
+function peeling(T, S, { corner, peel }) {
+  const geometry = new T.PlaneGeometry(S.lw, S.lh, 16, 16);
+  const at = geometry.attributes.position;
+  for (let i = 0; i < at.count; i++) {
+    const near = (corner * at.getX(i)) / S.lw + at.getY(i) / S.lh; // 1 at the corner
+    at.setZ(i, peel * Math.pow(Math.max(0, (near - 0.66) / 0.34), 2));
+  }
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 // Shares geometry, back plates and small textures between cartridges.
@@ -28,7 +45,8 @@ export class CartridgeFactory {
     const geo = (key, make) => cache[key] || (cache[key] = make());
     var S = STYLES[c.style],
       g = new T.Group(),
-      sm = shellMaterial(T, S);
+      wear = wearOf(c.title),
+      sm = shellMaterial(T, S, wear);
     var b = new T.Mesh(
       geo('b' + S.w + S.h, function () {
         return new T.RoundedBoxGeometry(S.w, S.h, 0.022, 3, 0.005);
@@ -50,7 +68,7 @@ export class CartridgeFactory {
       g.add(rg);
     }
     this.detailCart(T, g, S, sm, geo);
-    var lt = this.labelTex(T, c, ownerName);
+    var lt = this.labelTex(T, c, ownerName, wear);
     var mat = new T.MeshPhysicalMaterial({
       map: lt,
       roughness: 0.42,
@@ -61,12 +79,11 @@ export class CartridgeFactory {
       emissiveIntensity: 0.32,
     });
     var lab = new T.Mesh(
-      geo('l' + S.lw + S.lh, function () {
-        return new T.PlaneGeometry(S.lw, S.lh);
-      }),
+      peeling(T, S, wear),
       mat,
     );
-    lab.position.set(0, S.ly, 0.0112);
+    lab.position.set(0, S.ly, 0.0113);
+    lab.rotation.z = wear.crooked;
     g.add(lab);
     var et = this.endTex(T, c),
       emat = new T.MeshStandardMaterial({
@@ -82,7 +99,7 @@ export class CartridgeFactory {
       }),
       emat,
     );
-    end.rotation.x = -Math.PI / 2;
+    end.rotation.set(-Math.PI / 2, 0, wear.crooked * 0.6);
     end.position.set(0, S.h + 0.0006, 0);
     g.add(end);
     return {
@@ -90,16 +107,17 @@ export class CartridgeFactory {
       parts: [b, lab, end],
       label: mat,
       dispose() {
-        [sm, mat, lt, emat, et].forEach((x) => x.dispose());
+        [sm, sm.map, mat, lt, emat, et, lab.geometry].forEach((x) => x.dispose());
       },
     };
   }
-  labelTex(T, cart, ownerName) {
+  labelTex(T, cart, ownerName, wear) {
     const S = STYLES[cart.style],
       W = 320,
       H = Math.round((320 * S.lh) / S.lw),
       c = mk(W, H);
     drawLabel(c.getContext('2d'), W, H, cart, ownerName);
+    wearLabel(c.getContext('2d'), W, H, wear);
     const t = new T.CanvasTexture(c);
     t.encoding = T.sRGBEncoding;
     t.anisotropy = 8;
