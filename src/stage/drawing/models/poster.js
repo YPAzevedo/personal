@@ -1,6 +1,6 @@
 // A comic ad pulled from a magazine and taped to the wall. The picture's source is in assets/poster.
 import { mk, seeded } from '../canvas.js';
-import picture from '../art/battle-of-the-ais.webp';
+import picture from '../art/battle-of-ai.webp';
 
 const W = 0.45,
   H = (W * 1468) / 1104;

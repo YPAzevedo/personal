@@ -242,8 +242,8 @@ shape(rr(-88,34,178,16,7),K,0); shape(rr(80,-24,20,12,5),R,4); e('</g>')
 
 # ── words ──
 letters(text('BATTLE','b',quad((52,120),(585,58),(560,222),(70,296),26,10),22),Y,7,(8,9))
-letters(text('OF THE','b',quad((612,78),(742,64),(738,132),(618,146)),18),O,6,(5,6))
-letters(text('A.I.s','l',quad((600,170),(952,40),(962,330),(588,342),0,-10),14),Y,8,(10,11))
+letters(text('OF','b',quad((618,74),(716,62),(708,146),(606,160)),18),O,6,(6,7))
+letters(text('AI','l',quad((640,176),(950,48),(958,338),(610,350),0,-8),34),Y,8,(11,12))
 def plain(s,f,x,y,w,h,col,skew=.16,sw=0,lean=0):
     d=text(s,f,lambda u,v:(x+u*w+v*h*skew,y-v*h-u*lean),16); e(f'<path d="{d}" fill="{col}"'+(f' stroke="{K}" stroke-width="{sw}"' if sw else '')+'/>')
 plain('THEY PASSED THE TEST--','b',356,1196,470,38,K); plain('NOW THEY WANT A REMATCH!','b',350,1246,506,38,K)

@@ -54,7 +54,7 @@ Imports point one way: `domain ← services ← components ← App ← main`.
 - **New kind of cartridge:** write a program with `draw`, `action` and `press`, and register it in `drawing/screen/programs.js`.
 - **New camera view:** add its name to `Scene.shot` and its framing to `drawing/shots.ts`.
 
-- **Another poster:** replace `drawing/art/battle-of-the-ais.webp`. The current one is drawn by `assets/poster/art.py` and aged by `age.py`; `render.sh` runs both.
+- **Another poster:** replace `drawing/art/battle-of-ai.webp`. The current one is drawn by `assets/poster/art.py` and aged by `age.py`; `render.sh` runs both.
 
 ## Pinned versions
 
