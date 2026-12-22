@@ -1,7 +1,12 @@
 // Desk, wall, poster and the stack of game boxes.
 import { mk } from '../canvas.js';
+import { buildPoster } from './poster.js';
+
+const WALL = -0.75;
+export const POSTER = { x: 0.79, y: 0.425 };
+
 export function buildRoom(kit, M) {
-  const { T, std, add, plastic2, wood } = kit;
+  const { T, std, add, wood } = kit;
   const out = { object: new T.Group() };
   const scene = out.object;
   // desk + wall
@@ -21,51 +26,12 @@ export function buildRoom(kit, M) {
   wt.repeat.set(10, 5);
   wt.encoding = T.sRGBEncoding;
   out.wallMat = std({ color: M.wall, map: wt, roughness: 0.95 });
-  add(new T.PlaneGeometry(12, 6), out.wallMat, 0, 1.4, -0.75, scene, false);
+  add(new T.PlaneGeometry(12, 6), out.wallMat, 0, 1.4, WALL, scene, false);
 
-  // poster on the wall
-  var pc = mk(320, 420),
-    pg = pc.getContext('2d');
-  var pgr = pg.createLinearGradient(0, 0, 0, 420);
-  pgr.addColorStop(0, '#0c0d1c');
-  pgr.addColorStop(0.6, '#2a1430');
-  pgr.addColorStop(1, '#0c0d1c');
-  pg.fillStyle = pgr;
-  pg.fillRect(0, 0, 320, 420);
-  pg.fillStyle = '#e8634f';
-  pg.beginPath();
-  pg.arc(160, 200, 80, Math.PI, 0);
-  pg.fill();
-  pg.fillStyle = '#0c0d1c';
-  for (var k = 0; k < 6; k++) pg.fillRect(70, 150 + k * 9 + k * k, 180, 2 + k);
-  pg.strokeStyle = 'rgba(226,122,160,0.55)';
-  pg.lineWidth = 1.5;
-  for (var gx = -10; gx <= 10; gx++) {
-    pg.beginPath();
-    pg.moveTo(160 + gx * 8, 202);
-    pg.lineTo(160 + gx * 40, 420);
-    pg.stroke();
-  }
-  for (var gy = 0; gy < 7; gy++) {
-    var yy = 202 + Math.pow(gy / 6, 2) * 218;
-    pg.beginPath();
-    pg.moveTo(0, yy);
-    pg.lineTo(320, yy);
-    pg.stroke();
-  }
-  pg.font = '14px "Press Start 2P", monospace';
-  pg.fillStyle = '#e9e4d8';
-  pg.textBaseline = 'top';
-  pg.fillText('INSERT COIN', 84, 40);
-  out.posterCanvas = pc;
-  var ptex = new T.CanvasTexture(pc);
-  ptex.encoding = T.sRGBEncoding;
-  out.posterTex = ptex;
-  var poster = new T.Group();
-  poster.position.set(0.82, 0.78, -0.735);
+  const poster = buildPoster(kit);
+  poster.position.set(POSTER.x, POSTER.y, WALL);
+  poster.rotation.z = -0.028;
   scene.add(poster);
-  add(new T.BoxGeometry(0.46, 0.6, 0.02), plastic2, 0, 0, 0, poster);
-  add(new T.PlaneGeometry(0.4, 0.54), std({ map: ptex, roughness: 0.6 }), 0, 0, 0.0105, poster, false);
 
   // game boxes stack
   var boxCols = [0x1d2a44, 0x3a1a22, 0x23302a];

@@ -3,7 +3,7 @@ import { CanvasTexture, Color, FogExp2, HemisphereLight, type Scene as World, Sp
 import { mk } from "../canvas.js"
 import type { Part } from "../frame.ts"
 import type { Kit } from "../models/kit.js"
-import { buildRoom } from "../models/room.js"
+import { buildRoom, POSTER } from "../models/room.js"
 import { MOODS } from "../moods.js"
 
 // moonlight falls through window blinds: a striped mask on the light
@@ -44,13 +44,24 @@ export const makeRoom = (kit: Kit, world: World, site: Site): Part => {
   warm.position.set(-0.6, 1.1, 1.3)
   warm.target.position.set(0.3, 0.05, 0.47)
 
+  // what spills onto the poster from a lamp somewhere out of view; nothing there moves, so its shadow is drawn once
+  const spill = new SpotLight(0xffc890, 1.9, 3, 0.34, 1, 1.2)
+  spill.position.set(POSTER.x + 0.42, 1.45, 0.35)
+  spill.target.position.set(POSTER.x - 0.02, POSTER.y + 0.05, -0.75)
+  spill.castShadow = true
+  spill.shadow.mapSize.set(512, 512)
+  Object.assign(spill.shadow, { bias: -0.0004, normalBias: 0.001, autoUpdate: false, needsUpdate: true })
+  Object.assign(spill.shadow.camera, { near: 0.4, far: 3 })
+
   world.add(
     buildRoom(kit, mood).object,
     new HemisphereLight(mood.sky, mood.ground, 0.3),
     moon,
     moon.target,
     warm,
-    warm.target
+    warm.target,
+    spill,
+    spill.target
   )
   return {}
 }
