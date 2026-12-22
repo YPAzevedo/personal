@@ -1,95 +1,123 @@
 // Everything you would normally want to change: who you are, what is on the cartridges, and how things move.
+import { Schema } from "effect"
+import { Cartridge, Row } from "./domain/Cartridge.ts"
+import type { TimingRules } from "./domain/Loading.ts"
 
-export interface Cartridge {
-  kind: 'page' | 'game';
-  style: 'pocket' | 'blackbox' | 'textlabel' | 'picture' | 'silver' | 'designer';
-  color: string;
-  icon: 'person' | 'flag' | 'sword' | 'chest' | 'heart' | 'star' | 'joystick' | 'note';
-  title: string; //  up to 18 letters
-  tag: string; //    up to 24 letters
-  /**
-   * One entry per line:
-   *   "- Title | description"  a list item
-   *   "KEY: value"             a labelled value (emails and web addresses become links in the text version)
-   *   anything else            a paragraph
-   */
-  body: string;
-}
+export const Site = Schema.Struct({
+  name: Schema.String,
+  role: Schema.String,
+  mood: Schema.Literals(["midnight", "ember", "noir"]),
+  /** Any value from `palette` in domain/Lamp.ts, or your own colour. */
+  lampWax: Schema.String,
+  lampLiquid: Schema.String,
+  /** Strength of the picture tube effect, 0 to 1. */
+  crt: Schema.Number,
+  /** Up to six, which is what fits in the box. */
+  cartridges: Schema.Array(Cartridge)
+})
+export type Site = typeof Site.Type
 
-export const site = {
-  name: 'Yago Azevedo',
-  role: '[Your role] · [Your city]',
-
-  mood: 'midnight', //     midnight, ember or noir
-  lampWax: '#ffd21f',
-  lampLiquid: 'clear', //  clear, blue, purple, red, teal or amber
-  crt: 0.85, //            strength of the picture tube effect, 0 to 1
-
-  // up to six
+export const site: Site = {
+  name: "Yago Azevedo",
+  role: "[Your role] · [Your city]",
+  mood: "midnight",
+  lampWax: "#ffd21f",
+  lampLiquid: "clear",
+  crt: 0.85,
   cartridges: [
     {
-      kind: 'page', style: 'pocket', color: '#e8634f', icon: 'person',
-      title: 'About me', tag: 'Player profile',
-      body: [
-        "NAME: Yago Azevedo",
-        "CLASS: [YOUR ROLE]",
-        "BASE: [YOUR CITY]",
-        "SPECIAL: [WHAT YOU DO BEST]",
-        "[A few lines about who you are, what you make and what you want to do next.]",
-      ].join('\n'),
+      id: "about",
+      kind: "page",
+      style: "pocket",
+      color: "#e8634f",
+      icon: "person",
+      title: "About me",
+      tag: "Player profile",
+      rows: [
+        Row.Fact({ label: "Name", value: "Yago Azevedo" }),
+        Row.Fact({ label: "Class", value: "[YOUR ROLE]" }),
+        Row.Fact({ label: "Base", value: "[YOUR CITY]" }),
+        Row.Fact({ label: "Special", value: "[WHAT YOU DO BEST]" }),
+        Row.Paragraph({ text: "[A few lines about who you are, what you make and what you want to do next.]" })
+      ]
     },
     {
-      kind: 'page', style: 'blackbox', color: '#5b97ee', icon: 'flag',
-      title: 'Projects', tag: 'Build series',
-      body: [
-        "- [PROJECT NAME] | [What it is + your part in it]",
-        "- [PROJECT NAME] | [What it is + your part in it]",
-        "- [PROJECT NAME] | [What it is + your part in it]",
-      ].join('\n'),
+      id: "projects",
+      kind: "page",
+      style: "blackbox",
+      color: "#5b97ee",
+      icon: "flag",
+      title: "Projects",
+      tag: "Build series",
+      rows: [
+        Row.Item({ title: "[PROJECT NAME]", description: "[What it is + your part in it]" }),
+        Row.Item({ title: "[PROJECT NAME]", description: "[What it is + your part in it]" }),
+        Row.Item({ title: "[PROJECT NAME]", description: "[What it is + your part in it]" })
+      ]
     },
     {
-      kind: 'page', style: 'silver', color: '#e8b04a', icon: 'sword',
-      title: 'Quest log', tag: 'Work history',
-      body: [
-        "- [ROLE] @ [COMPANY] | [YEAR]-NOW. [What you shipped there]",
-        "- [ROLE] @ [COMPANY] | [YEAR]-[YEAR]. [What you shipped there]",
-        "- [ROLE] @ [COMPANY] | [YEAR]-[YEAR]. [What you shipped there]",
-      ].join('\n'),
+      id: "quest",
+      kind: "page",
+      style: "silver",
+      color: "#e8b04a",
+      icon: "sword",
+      title: "Quest log",
+      tag: "Work history",
+      rows: [
+        Row.Item({ title: "[ROLE] @ [COMPANY]", description: "[YEAR]-NOW. [What you shipped there]" }),
+        Row.Item({ title: "[ROLE] @ [COMPANY]", description: "[YEAR]-[YEAR]. [What you shipped there]" }),
+        Row.Item({ title: "[ROLE] @ [COMPANY]", description: "[YEAR]-[YEAR]. [What you shipped there]" })
+      ]
     },
     {
-      kind: 'page', style: 'designer', color: '#3d8f7a', icon: 'chest',
-      title: 'Inventory', tag: 'Skills & tools',
-      body: [
-        "SKILLS: [Skill], [Skill], [Skill], [Skill]",
-        "TOOLS: [Tool], [Tool], [Tool]",
-        "[A line on how you like to work.]",
-      ].join('\n'),
+      id: "inventory",
+      kind: "page",
+      style: "designer",
+      color: "#3d8f7a",
+      icon: "chest",
+      title: "Inventory",
+      tag: "Skills & tools",
+      rows: [
+        Row.Fact({ label: "Skills", value: "[Skill], [Skill], [Skill], [Skill]" }),
+        Row.Fact({ label: "Tools", value: "[Tool], [Tool], [Tool]" }),
+        Row.Paragraph({ text: "[A line on how you like to work.]" })
+      ]
     },
     {
-      kind: 'page', style: 'picture', color: '#e27aa0', icon: 'heart',
-      title: 'Contact', tag: 'Get in touch',
-      body: [
-        "EMAIL: [YOU@EMAIL.COM]",
-        "WEB: [YOURSITE.COM]",
-        "SOCIAL: [@YOURHANDLE]",
-        "[One line on what you would love to hear about.]",
-      ].join('\n'),
+      id: "contact",
+      kind: "page",
+      style: "picture",
+      color: "#e27aa0",
+      icon: "heart",
+      title: "Contact",
+      tag: "Get in touch",
+      rows: [
+        Row.Fact({ label: "Email", value: "[YOU@EMAIL.COM]" }),
+        Row.Fact({ label: "Web", value: "[YOURSITE.COM]" }),
+        Row.Fact({ label: "Social", value: "[@YOURHANDLE]" }),
+        Row.Paragraph({ text: "[One line on what you would love to hear about.]" })
+      ]
     },
     {
-      kind: 'game', style: 'textlabel', color: '#ff8a3d', icon: 'joystick',
-      title: 'Deuce', tag: 'Paddle duel',
-      body: [
-        "- One player vs the CPU",
-        "- First to 7 points wins",
-        "- Smash through the center wall",
-      ].join('\n'),
-    },
-  ] satisfies Cartridge[],
-};
+      id: "deuce",
+      kind: "game",
+      style: "textlabel",
+      color: "#ff8a3d",
+      icon: "joystick",
+      title: "Deuce",
+      tag: "Paddle duel",
+      rows: [
+        Row.Item({ title: "One player vs the CPU", description: "" }),
+        Row.Item({ title: "First to 7 points wins", description: "" }),
+        Row.Item({ title: "Smash through the center wall", description: "" })
+      ]
+    }
+  ]
+}
 
 export const animation: {
-  insert: { defaults: Insert; overrides: Record<number, Partial<Insert>> };
-  browse: { floatIn: number; stagger: number; returnTime: number; radius: number; height: number; cameraMove: number };
+  readonly insert: TimingRules
+  readonly browse: Readonly<Record<"floatIn" | "stagger" | "returnTime" | "radius" | "height" | "cameraMove", number>>
 } = {
   insert: {
     // Used for every cartridge insert. Times are in milliseconds.
@@ -111,6 +139,4 @@ export const animation: {
     height: 0.2,     // how high above the desk the ring floats, in metres
     cameraMove: 0.5  // 0 = camera stays put, 1 = camera moves right up to the ring (phones add 0.35)
   }
-};
-
-interface Insert { off: number; eject: number; fly: number; boot: number; on: number; camera: 'wide' | 'stay' }
+}

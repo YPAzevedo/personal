@@ -6,38 +6,55 @@ A personal site where every page is a game cartridge. Pick one from the box and 
 bun install
 bun dev          # local server with hot reload
 bun test
+bun run typecheck
 bun run build    # static site in dist/
 bun start        # production server
 ```
 
 **To change the words, colours or timings, edit [`src/site.ts`](src/site.ts).** Nothing else needs touching.
 
+## How it works
+
+Built with [Effect](https://effect.website) and Effect UI (`effect/ui`), on Bun and Three.js.
+
+```
+message ─→ update ─→ Room ─→ sceneOf ─→ Scene ─→ Drawing
+   ↑                                                │
+   └──────────────── facts ─────────────────────────┘
+```
+
+`Room` is the only state that decides anything. The 3D room is a view of it, like the HTML is: it is handed a `Scene`, animates toward it, and reports what people did ("tapped the lamp", "turned the ring"). It never decides what that means.
+
 ## Where things are
 
 | Where | What it holds |
 | --- | --- |
 | `src/site.ts` | Your content and settings |
-| `src/App.tsx`, `src/Reader.tsx`, `src/useRoom.ts` | The page around the room, the text version, and browser events |
-| `src/room/room.js` | The composition root: which things exist, and who hears whom |
-| `src/room/core/` | The message runtime, the list of all messages, drawing helpers |
-| `src/room/entities/` | One file per thing in the room: TV, console, box, cartridge, lamp, colour picker |
-| `src/room/behaviors/` | Small abilities entities share: having a model, travelling to a pose |
-| `src/room/systems/` | Services: pressing things, modes, camera, final image, page overlay |
-| `src/room/screen/` | The picture tube, and the programs a cartridge can run |
-| `src/room/models/`, `shaders/`, `art/`, `content/` | Geometry, shaders, label artwork, cartridge content |
+| `src/domain/` | Plain data and pure functions: what the room is doing, and what that looks like |
+| `src/App.ts` | Messages, updates, commands and the page |
+| `src/components/Reader.ts` | The text version |
+| `src/preferences/` | What the browser remembers |
+| `src/stage/` | The `Stage` service: the one door between the app and the 3D room |
+| `src/stage/drawing/` | Three.js. `Drawing.ts` puts together one file per thing in `parts/` |
+| `src/main.ts` | The entry, where the browser's own services are plugged in |
+
+Imports point one way: `domain ← services ← components ← App ← main`.
 
 ## Rules
 
-1. An entity is an id and a list of behaviors. A behavior owns its state; nobody else touches it.
-2. Behaviors talk only by messages listed in `core/protocols.js`. They never import or name another entity.
-3. `room.js` is the only file that knows who is connected to whom.
-4. Anything pressable is offered once with `target.offer`. Touch, mouse, keyboard and screen reader support all come from that one list.
+1. If it matters after a reload, in a test or to a screen reader, it belongs in `Room`. If it is only how something moves, it belongs in a part.
+2. Messages are facts in the past tense. `update` is pure; anything with an effect is a `Command`.
+3. A part reads the scene and never another part. If two parts must agree, the scene says so.
+4. `pinsOf` lists everything that can be pressed. Touch, mouse, keyboard and screen readers all use that one list.
+5. The motion switch stops what moves by itself. What a visitor moves must still glide.
 
 ## Common changes
 
-- **New object in the room:** write `entities/plant.js`, add it to `THINGS`, wire the messages it cares about.
-- **New kind of cartridge:** write a program with `draw`, `action` and `press`, and register it in `screen/programs.js`.
-- **New camera view:** add a line to `SHOTS` in `systems/shots.js`.
-- **Something else with choices:** send `choice.open`; the floating picker already knows what to do.
+- **New object in the room:** add `parts/plant.ts` and list it in `Drawing.ts`. If it can be pressed, add a `Target`, a pin in `Room.ts`, and what it does in `press`. The compiler points at what is missing.
+- **New kind of cartridge:** write a program with `draw`, `action` and `press`, and register it in `drawing/screen/programs.js`.
+- **New camera view:** add its name to `Scene.shot` and its framing to `drawing/shots.ts`.
 
-Three.js is pinned to 0.147 because later versions changed how colours and lights are calculated, which would change the look.
+## Pinned versions
+
+- `effect` is pinned because `effect/ui` is still marked experimental and may change between minor releases.
+- `three` is pinned to 0.147 because later versions calculate colours and lights differently, which would change the look.
