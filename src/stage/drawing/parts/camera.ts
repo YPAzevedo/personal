@@ -4,7 +4,7 @@ import type { Part } from "../frame.ts"
 import { shotFor } from "../shots.ts"
 
 /** How much the camera drifts and follows the pointer in each shot. */
-const sway: Record<Scene["shot"], number> = { desk: 1, browse: 0.35, lamp: 0.3, play: 0.25 }
+const sway: Record<Scene["shot"], number> = { desk: 1, browse: 0.35, lamp: 0.3, play: 0.25, pinball: 0 }
 
 export const makeCamera = (camera: PerspectiveCamera, options: {
   readonly pointer: () => { readonly x: number; readonly y: number }

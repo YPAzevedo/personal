@@ -42,6 +42,40 @@ export class Snow {
   }
 }
 
+// What comes through once the pinball machine finds the signal: a faint, rolling picture.
+export class Broadcast {
+  constructor(best, env) {
+    this.best = best;
+    this.env = env;
+    this.action = null;
+  }
+  draw(ctx, p, now) {
+    this.back =
+      this.back ||
+      still((g, q) => {
+        q.R('#0b1030', 0, 0, 320, 240);
+        for (let i = 0; i < 70; i++) q.R(i % 5 ? '#8f9ad0' : WHITE, (i * 97) % 320, (i * 53) % 150, 1 + (i % 7 === 0), 1 + (i % 7 === 0));
+        q.R('#103c4a', 0, 196, 320, 44);
+        q.R('#35b0a7', 0, 196, 320, 3);
+        const satellite = ['..tt...w...tt..', 'tttt.wwwww.tttt', 'ttttswwrwwstttt', 'tttt.wwwww.tttt', '..tt...w...tt..'];
+        q.spr(satellite, 100, 62, { t: '#35b0a7', w: '#f5ead0', r: '#d8342c', s: '#9aa3c0' }, 8);
+        txt(g, 'WE CAN HEAR YOU', cx('WE CAN HEAR YOU'), 128, '#ffc02e');
+        const best = `BEST ${String(this.best).padStart(5, '0')}`;
+        txt(g, best, cx(best), 150, WHITE);
+        const from = `${this.env.owner().toUpperCase().slice(0, 22)} / DEEP SPACE`;
+        txt(g, from, cx(from), 214, '#8fd6cf');
+      });
+    const calm = this.env.still();
+    ctx.drawImage(this.back, 0, 0);
+    if (calm) return;
+    // the picture tears where the signal is thin
+    const y = Math.floor((now / 34) % 300) - 30;
+    ctx.drawImage(this.back, 0, Math.max(0, y), 320, 14, Math.sin(now / 90) * 12, Math.max(0, y), 320, 14);
+    if (Math.floor(now / 500) % 2) p.R('#d8342c', 154, 44, 8, 8);
+    for (let i = 0; i < 90; i++) p.R(`rgba(230,236,255,${Math.random() * 0.4})`, Math.random() * 320, Math.random() * 240, 2, 1);
+  }
+}
+
 // The loading screen of the first cartridge.
 export class Boot {
   constructor(cart, env, now) {

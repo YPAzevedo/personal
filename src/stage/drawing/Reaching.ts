@@ -73,6 +73,12 @@ export class Reaching implements Reachable {
     return beside?.target ?? null
   }
 
+  /** Whether the pointer is over a target, pressable or not. */
+  touches(target: Target): boolean {
+    this.ray.setFromCamera({ x: this.pointer.x, y: this.pointer.y }, this.camera)
+    return this.ray.intersectObjects([...this.get(target)?.nodes ?? []], false).length > 0
+  }
+
   /** Where on the picture tube the pointer is, or `null` when it is elsewhere. */
   heightOn(screen: Object3D): number | null {
     this.ray.setFromCamera({ x: this.pointer.x, y: this.pointer.y }, this.camera)

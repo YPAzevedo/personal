@@ -14,7 +14,11 @@ export const Target = UiSchema.TaggedEnum({
   Screen: {},
   Lamp: {},
   Swatch: { part: Schema.Literals(["wax", "liquid"]), value: Schema.String },
-  LeaveLamp: {}
+  LeaveLamp: {},
+  Pinball: {},
+  Plunger: {},
+  Flipper: { side: Schema.Literals(["left", "right"]) },
+  LeavePinball: {}
 })
 export type Target = typeof Target.Type
 
@@ -28,5 +32,9 @@ export const keyOf = (target: Target): string =>
     Screen: () => "screen",
     Lamp: () => "lamp",
     Swatch: ({ part, value }) => `${part}-${value}`,
-    LeaveLamp: () => "leave-lamp"
+    LeaveLamp: () => "leave-lamp",
+    Pinball: () => "pinball",
+    Plunger: () => "plunger",
+    Flipper: ({ side }) => `flipper-${side}`,
+    LeavePinball: () => "leave-pinball"
   })

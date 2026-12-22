@@ -12,6 +12,7 @@ import { type Cartridges, makeCartridges } from "./parts/cartridges.ts"
 import { makeConsole } from "./parts/console.ts"
 import { makeLamp } from "./parts/lamp.ts"
 import { makeLens } from "./parts/lens.ts"
+import { makePinball, type Pinball } from "./parts/pinball.ts"
 import { makeRoom } from "./parts/room.ts"
 import { makeSwatches } from "./parts/swatches.ts"
 import { makeTv, type Television } from "./parts/tv.ts"
@@ -30,6 +31,7 @@ export class Drawing {
   private readonly reaching: Reaching
   private readonly tv: Television
   private readonly cartridges: Cartridges
+  readonly pinball: Pinball
   private readonly parts: ReadonlyArray<Part>
   private readonly listeners = new AbortController()
   private readonly size = { w: 1, h: 1 }
@@ -62,11 +64,13 @@ export class Drawing {
     const console = makeConsole(kit, world, reachable)
     this.tv = makeTv(kit, world, { site, drawables, reachable, report })
     this.cartridges = makeCartridges(kit, world, { site, drawables, reachable, report, lean: () => pointer().x })
+    this.pinball = makePinball(kit, world, { reachable, report })
     this.parts = [
       makeRoom(kit, world, site),
       this.tv,
       console,
       this.cartridges,
+      this.pinball,
       makeLamp(kit, world, site, reachable),
       makeSwatches(kit, world, { camera: this.camera, reachable, size }),
       makeCamera(this.camera, { pointer, steady: this.tv.steady }),
@@ -78,6 +82,7 @@ export class Drawing {
       if (this.listeners.signal.aborted) return
       console.repaint()
       this.cartridges.repaint()
+      this.pinball.repaint()
     }, () => {})
     this.request = requestAnimationFrame(this.frame)
   }
@@ -122,6 +127,7 @@ export class Drawing {
     const { signal } = this.listeners
     canvas.addEventListener("pointerdown", (event) => {
       canvas.setPointerCapture(event.pointerId)
+      if (this.playPinball(event)) return
       this.press = { x: event.clientX, y: event.clientY, at: event.timeStamp, moved: false }
       this.reaching.aim(event.clientX, event.clientY)
       this.aimAtScreen()
@@ -136,6 +142,7 @@ export class Drawing {
       if (this.press.moved) this.cartridges.drag(dx, dy, Math.max(60, this.size.w * (this.camera.aspect < 1 ? 0.4 : 0.16)))
     }, { signal })
     canvas.addEventListener("pointerup", (event) => {
+      this.pinball.lift(event.pointerId)
       const { press } = this
       this.press = null
       if (press === null) return
@@ -144,7 +151,8 @@ export class Drawing {
       if (press.moved) this.cartridges.release(dx, event.clientY - press.y, dx / Math.max(16, event.timeStamp - press.at))
       else this.tap()
     }, { signal })
-    canvas.addEventListener("pointercancel", () => {
+    canvas.addEventListener("pointercancel", (event) => {
+      this.pinball.lift(event.pointerId)
       if (this.press?.moved) this.cartridges.release(0, 0, 0)
       this.press = null
     }, { signal })
@@ -152,6 +160,19 @@ export class Drawing {
       this.reaching.pointer.inside = false
     }, { signal })
     this.listenToWheel(signal)
+  }
+
+  /**
+   * While a ball is moving every press is a flipper, except along the top, which is always a way out.
+   * Before that, pressing the machine pulls the plunger.
+   */
+  private playPinball(event: PointerEvent): boolean {
+    if (this.scene?.shot !== "pinball") return false
+    this.reaching.aim(event.clientX, event.clientY)
+    const onMachine = this.reaching.touches(Target.Pinball())
+    if (!onMachine && (!this.pinball.busy() || this.reaching.pointer.y > 0.78)) return false
+    this.pinball.press(event.pointerId, this.reaching.pointer.x < 0 ? "left" : "right")
+    return true
   }
 
   private listenToWheel(signal: AbortSignal) {

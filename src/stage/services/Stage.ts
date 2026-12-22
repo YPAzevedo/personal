@@ -15,7 +15,9 @@ export const stageFacts = {
   TurnedRing: { front: Schema.Number },
   FlickedFront: {},
   ChangedScreenAction: { action: Schema.NullOr(Schema.String) },
-  AnnouncedOnScreen: { text: Schema.String }
+  AnnouncedOnScreen: { text: Schema.String },
+  FoundSignal: {},
+  FinishedPinball: { score: Schema.Number }
 }
 export const StageFact = UiSchema.TaggedEnum(stageFacts)
 export type StageFact = typeof StageFact.Type
@@ -40,6 +42,9 @@ export class Stage extends Context.Service<Stage, {
   /** Keeps an element exactly over an object, and makes that object pressable. */
   readonly pin: (element: HTMLElement, options: PinOptions) => Effect.Effect<void, never, Scope.Scope>
   readonly pressScreen: Effect.Effect<void>
+  /** One press of a flipper, for whoever can't hold it down. */
+  readonly flip: (side: "left" | "right") => Effect.Effect<void>
+  readonly launchBall: Effect.Effect<void>
 }>()("goyago/stage/Stage") {
   static readonly layer = Layer.sync(Stage, () => {
     const pins = new Map<HTMLElement, PinOptions>()
@@ -69,7 +74,9 @@ export class Stage extends Context.Service<Stage, {
           Effect.sync(() => void pins.set(element, options)),
           () => Effect.sync(() => pins.delete(element))
         ),
-      pressScreen: Effect.sync(() => drawing?.pressScreen())
+      pressScreen: Effect.sync(() => drawing?.pressScreen()),
+      flip: (side) => Effect.sync(() => drawing?.pinball.flip(side)),
+      launchBall: Effect.sync(() => drawing?.pinball.launch())
     })
   })
 }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { HtmlCommand } from "effect/ui/html"
 import { Story } from "effect/ui/testing"
-import { AppMessage, AppNoDeps, focusOn, LoadPaused, SavePaused, WaitForPhase } from "./App.ts"
+import { AppMessage, AppNoDeps, FlipOnce, focusOn, LaunchBall, LoadPaused, LoadPinballBest, SavePaused, SavePinballBest, WaitForPhase } from "./App.ts"
 import { pinsOf, ringOf, sceneOf } from "./domain/Room.ts"
 import { Target } from "./domain/Target.ts"
 import { site } from "./site.ts"
@@ -9,6 +9,7 @@ import { site } from "./site.ts"
 const start = () =>
   Story.start(AppNoDeps, { site })
     .resolve(LoadPaused, AppMessage.CompletedLoadPaused({ paused: false }))
+    .resolve(LoadPinballBest, AppMessage.CompletedLoadPinballBest({ best: 1200 }))
     .send(AppMessage.StartedStage())
 type App = ReturnType<typeof start>
 
@@ -132,4 +133,47 @@ test("the keyboard follows: into the ring, along it, and back to the box", () =>
     expect(JSON.stringify(app.pending[0]?.command.args)).toBe(JSON.stringify(focusOn(target).args))
     settleFocus(app)
   }
+})
+
+describe("the pinball machine", () => {
+  const sit = () => tap(start(), Target.Pinball())
+
+  test("arrows hold the flippers, and only the key that comes up lets go", () => {
+    const app = sit()
+    send(send(app, AppMessage.PressedLeft()), AppMessage.PressedRight())
+    expect(app.model.held).toEqual({ left: true, right: true, plunger: false })
+    send(app, AppMessage.ReleasedKey({ key: "ArrowLeft" }))
+    expect(sceneOf(app.model, site).pinball.held).toEqual({ left: false, right: true, plunger: false })
+  })
+
+  test("leaving lets go of everything", () => {
+    const app = send(sit(), AppMessage.PressedDown())
+    expect(app.model.held.plunger).toBe(true)
+    send(app, AppMessage.PressedEscape())
+    expect(app.model.mode._tag).toBe("Desk")
+    expect(app.model.held.plunger).toBe(false)
+  })
+
+  test("a better score is kept, a worse one isn't", () => {
+    const app = sit().send(AppMessage.FinishedPinball({ score: 900 }))
+    expect(app.model.pinballBest).toBe(1200)
+    app.send(AppMessage.FinishedPinball({ score: 4500 })).expectExact(SavePinballBest.make({ score: 4500 }))
+    expect(app.model.pinballBest).toBe(4500)
+  })
+
+  test("a found signal takes over the empty TV, but not a cartridge", () => {
+    const app = send(sit(), AppMessage.FoundSignal())
+    expect(sceneOf(app.model, site).screen.program).toMatchObject({ _tag: "Broadcast", best: 1200 })
+    send(app, AppMessage.PressedEscape())
+    play(open(app), "about")
+    finish(app, "about")
+    expect(sceneOf(app.model, site).screen.program).toMatchObject({ _tag: "Showing", id: "about" })
+  })
+
+  test("its buttons work with a single press", () => {
+    const app = sit().send(AppMessage.ClickedTarget({ target: Target.Plunger() }))
+    app.expectExact(LaunchBall)
+    const other = sit().send(AppMessage.ClickedTarget({ target: Target.Flipper({ side: "left" }) }))
+    other.expectExact(FlipOnce.make({ side: "left" }))
+  })
 })

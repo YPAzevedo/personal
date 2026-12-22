@@ -52,6 +52,7 @@ Imports point one way: `domain ← services ← components ← App ← main`.
 
 - **New object in the room:** add `parts/plant.ts` and list it in `Drawing.ts`. If it can be pressed, add a `Target`, a pin in `Room.ts`, and what it does in `press`. The compiler points at what is missing.
 - **New kind of cartridge:** write a program with `draw`, `action` and `press`, and register it in `drawing/screen/programs.js`.
+- **The pinball table:** its shape is all in `drawing/pinball/layout.ts`. The ball, the model and the artwork read the same numbers, so moving a bumper moves all three. Rules and physics are in `Game.ts`, and its tests play thirty games to catch a ball that sticks or escapes.
 - **New camera view:** add its name to `Scene.shot` and its framing to `drawing/shots.ts`.
 
 - **Another poster:** replace `drawing/art/battle-of-ai.webp`. The current one is drawn by `assets/poster/art.py` and aged by `age.py`; `render.sh` runs both.

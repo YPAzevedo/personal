@@ -12,6 +12,7 @@ export const Mode = UiSchema.TaggedEnum({
   Desk: {},
   Browsing: { front: Schema.Number, flipped: Schema.Boolean },
   Recoloring: {},
+  Pinball: {},
   Loading: { loading: Loading }
 })
 export type Mode = typeof Mode.Type
@@ -22,6 +23,11 @@ export const Room = Schema.Struct({
   inserted: Schema.Number,
   lamp: LampColors,
   paddle: Schema.Literals(["up", "still", "down"]),
+  /** What the keyboard is holding down on the pinball machine. */
+  held: Schema.Struct({ left: Schema.Boolean, right: Schema.Boolean, plunger: Schema.Boolean }),
+  pinballBest: Schema.Number,
+  /** The pinball machine found a signal, so the TV has something to show. */
+  signalFound: Schema.Boolean,
   screenAction: Schema.NullOr(Schema.String),
   reading: Schema.Boolean,
   paused: Schema.Boolean,
@@ -33,12 +39,17 @@ export const Room = Schema.Struct({
 })
 export type Room = typeof Room.Type
 
+export const nothingHeld: Room["held"] = { left: false, right: false, plunger: false }
+
 export const initial = (site: Site): Room => ({
   mode: Mode.Desk(),
   slot: null,
   inserted: 0,
   lamp: { wax: site.lampWax, liquid: site.lampLiquid },
   paddle: "still",
+  held: nothingHeld,
+  pinballBest: 0,
+  signalFound: false,
   screenAction: null,
   reading: false,
   paused: false,
@@ -78,7 +89,8 @@ const screenOf = (room: Room): Scene["screen"] => {
   if (loading?.phase === "Booting" && loading.id !== null) {
     return { on: true, program: Program.Booting({ id: loading.id }) }
   }
-  return { on: true, program: room.slot === null ? Program.Snow() : Program.Showing({ id: room.slot }) }
+  if (room.slot !== null) return { on: true, program: Program.Showing({ id: room.slot }) }
+  return { on: true, program: room.signalFound ? Program.Broadcast({ best: room.pinballBest }) : Program.Snow() }
 }
 
 const shotOf = (room: Room): Scene["shot"] =>
@@ -86,6 +98,7 @@ const shotOf = (room: Room): Scene["shot"] =>
     Desk: (): Scene["shot"] => room.slot === null ? "desk" : "play",
     Browsing: (): Scene["shot"] => "browse",
     Recoloring: (): Scene["shot"] => "lamp",
+    Pinball: (): Scene["shot"] => "pinball",
     Loading: ({ loading }): Scene["shot"] => {
       if (isSeated(loading)) return room.slot === null ? "desk" : "play"
       return loading.timing.camera === "wide" || loading.from === null ? "desk" : "play"
@@ -108,6 +121,7 @@ export const sceneOf = (room: Room, site: Site): Scene => {
     paddle: room.paddle,
     lamp: room.lamp,
     recoloring: mode._tag === "Recoloring",
+    pinball: { held: room.held, best: room.pinballBest },
     reading: room.reading,
     paused: room.paused,
     reducedMotion: room.reducedMotion,
@@ -146,7 +160,8 @@ const deskPins = (room: Room, site: Site): ReadonlyArray<Pin> => {
   const screen: Pin | null = room.screenAction === null ? null : { target: Target.Screen(), label: room.screenAction }
   const lamp: Pin = { target: Target.Lamp(), label: "Lava lamp, change its colours" }
   const box: Pin = { target: Target.Box(), label: "Cardboard box of cartridges, open" }
-  return [open, screen, box, eject, motion, read, lamp].filter((pin) => pin !== null && pin !== undefined)
+  const pinball: Pin = { target: Target.Pinball(), label: "Pinball machine, play" }
+  return [open, screen, box, pinball, eject, motion, read, lamp].filter((pin) => pin !== null && pin !== undefined)
 }
 
 const browsePins = (room: Room, site: Site, front: number, flipped: boolean): ReadonlyArray<Pin> => [
@@ -170,12 +185,20 @@ const lampPins = (room: Room): ReadonlyArray<Pin> => [
   { target: Target.LeaveLamp(), label: "Done, back to the desk", strip: [0.8, 1] }
 ]
 
+const pinballPins: ReadonlyArray<Pin> = [
+  { target: Target.Plunger(), label: "Launch the ball", strip: [0, 1] },
+  { target: Target.Flipper({ side: "left" }), label: "Left flipper", strip: [0, 1] },
+  { target: Target.Flipper({ side: "right" }), label: "Right flipper", strip: [0, 1] },
+  { target: Target.LeavePinball(), label: "Done, back to the desk", strip: [0.92, 1] }
+]
+
 /** Everything that can be pressed now, in reading order. */
 export const pinsOf = (room: Room, site: Site): ReadonlyArray<Pin> =>
   Mode.match(room.mode, {
     Desk: () => deskPins(room, site),
     Browsing: ({ flipped, front }) => browsePins(room, site, front, flipped),
     Recoloring: () => lampPins(room),
+    Pinball: () => pinballPins,
     Loading: () => deskPins(room, site).map((pin) => ({ ...pin, disabled: true }))
   })
 
@@ -196,6 +219,14 @@ export const captionOf = (room: Room, site: Site): Caption | null => {
       hint: "Tap to play · swipe or use the arrows to turn · swipe up for the back · tap the desk to put them back"
     }
   }
+  if (room.mode._tag === "Pinball") {
+    return {
+      title: "Lost Signal",
+      detail: `BEST ${String(room.pinballBest).padStart(5, "0")}`,
+      color: "#f2662b",
+      hint: "Hold and let go to launch · press the left or right side, or use the arrows, to flip · tap the desk to go back"
+    }
+  }
   return room.mode._tag === "Recoloring"
     ? {
       title: nameOf("wax", room.lamp.wax),
@@ -211,10 +242,11 @@ export const hintOf = (room: Room, site: Site): string | null => {
   return Mode.match(room.mode, {
     Browsing: (): string | null => null,
     Recoloring: () => null,
+    Pinball: () => null,
     Loading: () => "Loading cartridge...",
     Desk: () =>
       playing === undefined
-        ? "Click the box to pick a cartridge, or the lamp to recolour it"
+        ? "Click the box to pick a cartridge, the lamp to recolour it, or the pinball to play"
         : playing.kind === "game"
         ? "Move over the screen or use W / S. Click to serve"
         : `Now playing: ${playing.title}`

@@ -12,6 +12,7 @@ import {
   hintOf,
   initial,
   Mode,
+  nothingHeld,
   type Pin,
   pinsOf,
   ringOf,
@@ -33,13 +34,14 @@ export const AppMessage = UiSchema.TaggedEnum({
   PressedRight: {},
   PressedUp: {},
   PressedDown: {},
-  ReleasedPaddle: {},
+  ReleasedKey: { key: Schema.String },
   PressedTurnOver: {},
   PressedEscape: {},
   UsedKeys: {},
   UsedPointer: {},
   CompletedWaitForPhase: {},
   CompletedLoadPaused: { paused: Schema.Boolean },
+  CompletedLoadPinballBest: { best: Schema.Number },
   ChangedReducedMotion: { reduced: Schema.Boolean }
 })
 
@@ -63,6 +65,41 @@ export class SavePaused extends Command.Service<SavePaused>()("preferences/SaveP
   static readonly layer = this.toLayer(Effect.gen(function*() {
     const preferences = yield* Preferences
     return ({ paused }) => preferences.setPaused(paused)
+  }))
+}
+
+export class LoadPinballBest extends Command.Service<LoadPinballBest>()("preferences/LoadPinballBest", {
+  success: AppMessage
+}) {
+  static readonly layer = this.toLayer(Effect.gen(function*() {
+    const preferences = yield* Preferences
+    return () => Effect.map(preferences.pinballBest, (best) => AppMessage.CompletedLoadPinballBest({ best }))
+  }))
+}
+
+export class SavePinballBest extends Command.Service<SavePinballBest>()("preferences/SavePinballBest", {
+  args: { score: Schema.Number },
+  mode: "queue"
+}) {
+  static readonly layer = this.toLayer(Effect.gen(function*() {
+    const preferences = yield* Preferences
+    return ({ score }) => preferences.setPinballBest(score)
+  }))
+}
+
+export class FlipOnce extends Command.Service<FlipOnce>()("stage/FlipOnce", {
+  args: { side: Schema.Literals(["left", "right"]) }
+}) {
+  static readonly layer = this.toLayer(Effect.gen(function*() {
+    const stage = yield* Stage
+    return ({ side }) => stage.flip(side)
+  }))
+}
+
+export class LaunchBall extends Command.Service<LaunchBall>()("stage/LaunchBall", {}) {
+  static readonly layer = this.toLayer(Effect.gen(function*() {
+    const stage = yield* Stage
+    return () => stage.launchBall
   }))
 }
 
@@ -175,6 +212,41 @@ const recolor = (part: LampPart, value: string) =>
 const stepColor = (part: LampPart, step: number) =>
   AppDef.update(($) => $.combine(recolor(part, neighbour(part, $.model.lamp[part], step))))
 
+// ── the pinball machine ──────────────────────────────────────────────────
+
+const playPinball = AppDef.update(($) =>
+  $.evolve({ mode: Mode.Pinball(), paddle: "still", announcement: "Lost Signal, pinball. Light S, O, S to find the signal" })
+    .run(focusOn(Target.Plunger()))
+)
+
+const hold = (part: keyof Room["held"], held: boolean) =>
+  AppDef.update(($) => $.model.held[part] === held ? $.model : $.evolve({ held: { ...$.model.held, [part]: held } }))
+
+const finishPinball = (score: number) =>
+  AppDef.update(($) => {
+    const isBest = score > $.model.pinballBest
+    const said = $.evolve({
+      pinballBest: Math.max(score, $.model.pinballBest),
+      announcement: `Game over. ${score} points${isBest ? ", a new best" : ""}`
+    })
+    return isBest ? said.run(SavePinballBest.make({ score })) : said
+  })
+
+/** What a key was doing, undone when it comes up. */
+const releases: Readonly<Record<string, keyof Room["held"]>> = {
+  ArrowLeft: "left",
+  a: "left",
+  ArrowRight: "right",
+  d: "right",
+  ArrowDown: "plunger",
+  s: "plunger"
+}
+const releaseKey = (key: string) =>
+  AppDef.update(($) => {
+    const part = releases[key.length === 1 ? key.toLowerCase() : key]
+    return $.model.mode._tag !== "Pinball" ? $.evolve({ paddle: "still" }) : part === undefined ? $.model : $.combine(hold(part, false))
+  })
+
 // ── back to the desk, and the switches ───────────────────────────────────
 
 const leave = AppDef.update(($) =>
@@ -182,7 +254,8 @@ const leave = AppDef.update(($) =>
     Desk: () => $.set($.model),
     Loading: () => $.set($.model),
     Browsing: () => $.evolve({ mode: Mode.Desk() }).run(focusOn(Target.Box())),
-    Recoloring: () => $.evolve({ mode: Mode.Desk() }).run(focusOn(Target.Lamp()))
+    Recoloring: () => $.evolve({ mode: Mode.Desk() }).run(focusOn(Target.Lamp())),
+    Pinball: () => $.evolve({ mode: Mode.Desk(), held: nothingHeld }).run(focusOn(Target.Pinball()))
   })
 )
 
@@ -198,6 +271,10 @@ const press = (target: Target) =>
       Box: () => $.combine(openBox),
       PutBack: () => $.combine(leave),
       LeaveLamp: () => $.combine(leave),
+      LeavePinball: () => $.combine(leave),
+      Pinball: () => $.combine(playPinball),
+      Plunger: () => $.run(LaunchBall.make()),
+      Flipper: ({ side }) => $.run(FlipOnce.make({ side })),
       TurnOver: () => $.combine(turnOver),
       Cartridge: ({ id }) =>
         frontOf($.model, $.props.site)?.id === id
@@ -231,6 +308,7 @@ const arrow = (step: number, part: LampPart, paddle: Room["paddle"]) =>
       Browsing: () => part === "wax" ? $.combine(turnRing(step)) : $.set($.model),
       Recoloring: () => $.combine(stepColor(part, step)),
       Desk: () => $.evolve({ paddle }),
+      Pinball: () => paddle === "up" ? $.set($.model) : $.combine(hold(paddle === "down" ? "plunger" : step < 0 ? "left" : "right", true)),
       Loading: () => $.set($.model)
     })
   )
@@ -247,9 +325,9 @@ const signal = AppDef.fragment((h, model: Room) => {
   return h.div.class("signal corner").attr("aria-hidden", "true").children(
     h.div(
       dot(h, loading ? "#e8b04a" : playing?.color ?? "#4a5068"),
-      loading ? "LOADING" : playing === undefined ? "NO SIGNAL" : "ON AIR"
+      loading ? "LOADING" : playing !== undefined ? "ON AIR" : model.signalFound ? "SIGNAL FOUND" : "NO SIGNAL"
     ),
-    h.div(`CH ${playing === undefined ? "--" : channelOf(site.cartridges.indexOf(playing))}`)
+    h.div(`CH ${playing === undefined ? model.signalFound ? "??" : "--" : channelOf(site.cartridges.indexOf(playing))}`)
   )
 })
 
@@ -298,7 +376,7 @@ const notice = AppDef.fragment((h, model: Room) =>
 )
 
 export const AppNoDeps = AppDef.make({
-  init: ($) => $.set(initial($.props.site)).run(LoadPaused.make()),
+  init: ($) => $.set(initial($.props.site)).run(LoadPaused.make(), LoadPinballBest.make()),
   update: {
     StartedStage: ($) => $.evolve({ stage: "Ready" }),
     FailedStartStage: ($) => $.evolve({ stage: "Unavailable" }),
@@ -316,13 +394,16 @@ export const AppNoDeps = AppDef.make({
     PressedRight: ($) => $.combine(arrow(1, "wax", "still")),
     PressedUp: ($) => $.combine(arrow(-1, "liquid", "up")),
     PressedDown: ($) => $.combine(arrow(1, "liquid", "down")),
-    ReleasedPaddle: ($) => $.evolve({ paddle: "still" }),
+    ReleasedKey: ($, { key }) => $.combine(releaseKey(key)),
+    FoundSignal: ($) => $.evolve({ signalFound: true, announcement: "Signal found. Something is on the TV" }),
+    FinishedPinball: ($, { score }) => $.combine(finishPinball(score)),
     PressedTurnOver: ($) => $.combine(turnOver),
     PressedEscape: ($) => $.combine(leave),
     UsedKeys: ($) => $.evolve({ usingKeys: true }),
     UsedPointer: ($) => $.evolve({ usingKeys: false }),
     CompletedWaitForPhase: advanceLoading,
     CompletedLoadPaused: ($, { paused }) => $.evolve({ paused }),
+    CompletedLoadPinballBest: ($, { best }) => $.evolve({ pinballBest: best }),
     ChangedReducedMotion: ($, { reduced }) => $.evolve({ reducedMotion: reduced })
   },
   subscriptions: ({ model }) => [
@@ -335,6 +416,8 @@ export const AppNoDeps = AppDef.make({
       { key: "ArrowRight", message: AppMessage.PressedRight() },
       { key: "ArrowUp", message: AppMessage.PressedUp() },
       { key: "ArrowDown", message: AppMessage.PressedDown() },
+      { key: "a", message: AppMessage.PressedLeft() },
+      { key: "d", message: AppMessage.PressedRight() },
       { key: "w", message: AppMessage.PressedUp() },
       { key: "s", message: AppMessage.PressedDown() },
       { key: "f", message: AppMessage.PressedTurnOver() },
@@ -343,7 +426,8 @@ export const AppNoDeps = AppDef.make({
     model.usingKeys
       ? HtmlSubscription.onDocument("pointerup", AppMessage.UsedPointer())
       : HtmlSubscription.onDocument("keydown", AppMessage.UsedKeys(), { capture: true }),
-    model.paddle !== "still" && HtmlSubscription.onDocument("keyup", AppMessage.ReleasedPaddle())
+    (model.paddle !== "still" || Object.values(model.held).some(Boolean)) &&
+    HtmlSubscription.onDocument("keyup", ({ key }) => AppMessage.ReleasedKey({ key }))
   ],
   view: (h, model) => {
     const { site } = h.props
@@ -379,7 +463,7 @@ export const AppNoDeps = AppDef.make({
 
 export const App = AppNoDeps.pipe(
   Component.provide(
-    Layer.mergeAll(LoadPaused.layer, SavePaused.layer, PressScreen.layer).pipe(
+    Layer.mergeAll(LoadPaused.layer, SavePaused.layer, PressScreen.layer, LoadPinballBest.layer, SavePinballBest.layer, FlipOnce.layer, LaunchBall.layer).pipe(
       Layer.provideMerge(Stage.layer),
       Layer.provide(Preferences.layer)
     )

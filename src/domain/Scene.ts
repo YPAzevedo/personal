@@ -15,13 +15,15 @@ export type Place = typeof Place.Type
 export const Program = UiSchema.TaggedEnum({
   Snow: {},
   Booting: { id: Schema.String },
-  Showing: { id: Schema.String }
+  Showing: { id: Schema.String },
+  /** What the pinball machine found: a station nobody tuned in to. */
+  Broadcast: { best: Schema.Number }
 })
 export type Program = typeof Program.Type
 
 /** Everything the 3D room shows, as data. Drawing the same scene twice changes nothing. */
 export const Scene = Schema.Struct({
-  shot: Schema.Literals(["desk", "browse", "lamp", "play"]),
+  shot: Schema.Literals(["desk", "browse", "lamp", "play", "pinball"]),
   places: Schema.Record(Schema.String, Place),
   ring: Schema.NullOr(Schema.Struct({ count: Schema.Number, front: Schema.Number, flipped: Schema.Boolean })),
   screen: Schema.Struct({ on: Schema.Boolean, program: Program }),
@@ -29,6 +31,10 @@ export const Scene = Schema.Struct({
   paddle: Schema.Literals(["up", "still", "down"]),
   lamp: LampColors,
   recoloring: Schema.Boolean,
+  pinball: Schema.Struct({
+    held: Schema.Struct({ left: Schema.Boolean, right: Schema.Boolean, plunger: Schema.Boolean }),
+    best: Schema.Number
+  }),
   reading: Schema.Boolean,
   paused: Schema.Boolean,
   reducedMotion: Schema.Boolean,

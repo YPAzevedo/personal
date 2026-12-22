@@ -10,7 +10,7 @@ import type { Frame, Part, Reachable, Report } from "../frame.ts"
 import type { Kit } from "../models/kit.js"
 import { buildTv, SCREEN } from "../models/tv.js"
 import { createBeeper } from "../screen/beep.js"
-import { Boot, programFor, Snow } from "../screen/programs.js"
+import { Boot, Broadcast, programFor, Snow } from "../screen/programs.js"
 import { Tube } from "../screen/tube.js"
 import { T } from "../three.ts"
 
@@ -67,7 +67,8 @@ export const makeTv = (kit: Kit, world: World, options: {
     running = Program.match(program, {
       Snow: (): Running => new Snow(env),
       Booting: ({ id }) => find(id, (cartridge) => new Boot(cartridge, env, performance.now())),
-      Showing: ({ id }) => find(id, (cartridge) => programFor(cartridge, env))
+      Showing: ({ id }) => find(id, (cartridge) => programFor(cartridge, env)),
+      Broadcast: ({ best }) => new Broadcast(best, env)
     })
   }
 
@@ -101,7 +102,7 @@ export const makeTv = (kit: Kit, world: World, options: {
       if (before !== null && scene.screen.on !== before.screen.on) tube.power(scene.screen.on, scene.pace.power, now)
       if (!isSame(scene.screen.program, before?.screen.program)) {
         start(scene.screen.program)
-        if (scene.screen.program._tag === "Showing") tube.glitch(now, 200)
+        if (scene.screen.program._tag !== "Snow") tube.glitch(now, 200)
       }
       running.steer?.(scene.paddle)
       slot = scene.slot
@@ -123,7 +124,7 @@ export const makeTv = (kit: Kit, world: World, options: {
 }
 
 const isSame = (a: Program, b: Program | undefined) =>
-  a._tag === b?._tag && (a._tag === "Snow" || b._tag === "Snow" || a.id === b.id)
+  a._tag === b?._tag && JSON.stringify(a) === JSON.stringify(b)
 
 /** The room is lit by whatever is on screen. Snow flickers it far more than a picture does. */
 const makeGlow = (world: World) => {
