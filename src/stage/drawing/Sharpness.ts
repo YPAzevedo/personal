@@ -1,3 +1,6 @@
+/** The most pixels per layout pixel worth drawing the room at. */
+export const SHARP = 1.75
+
 const WINDOW = 50 // frames to judge by
 const SLOW = 1000 / 45 // ms a frame may take before it shows
 const STEP = 0.82

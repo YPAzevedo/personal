@@ -18,7 +18,7 @@ import { makeSwatches } from "./parts/swatches.ts"
 import { makeTv, type Television } from "./parts/tv.ts"
 import { Reaching } from "./Reaching.ts"
 import { Shadows } from "./Shadows.ts"
-import { Sharpness } from "./Sharpness.ts"
+import { SHARP, Sharpness } from "./Sharpness.ts"
 import { T } from "./three.ts"
 
 const WARM_UP = 3000 // ms before frames are timed: the first ones compile shaders
@@ -41,7 +41,7 @@ export class Drawing {
   readonly pinball: Pinball
   private readonly lens: Part
   private readonly shadows: Shadows
-  private readonly sharpness = new Sharpness(Math.min(window.devicePixelRatio || 1, 1.75))
+  private readonly sharpness: Sharpness
   private readonly started = performance.now()
   private readonly parts: ReadonlyArray<Part>
   private readonly listeners = new AbortController()
@@ -59,6 +59,11 @@ export class Drawing {
     /** Settles when the fonts arrive, if they weren't here in time. */
     lateLettering: Promise<unknown> | null
   ) {
+    // pixel art is drawn small and printed on the screen's own pixels, so there is nothing to soften
+    const density = window.devicePixelRatio || 1
+    this.sharpness = site.pixelArt === null
+      ? new Sharpness(Math.min(density, SHARP))
+      : new Sharpness(density, density)
     const renderer = this.renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" })
     renderer.setPixelRatio(this.sharpness.ratio)
     renderer.debug.checkShaderErrors = false // asking makes the browser wait for each shader
@@ -89,7 +94,7 @@ export class Drawing {
       makeSwatches(kit, world, { camera: this.camera, reachable, size }),
       makeCamera(this.camera, { pointer, steady: this.tv.steady })
     ]
-    this.lens = makeLens(renderer, world, this.camera, { size, level: this.tv.level })
+    this.lens = makeLens(renderer, world, this.camera, { size, level: this.tv.level, pixelArt: site.pixelArt })
     this.shadows = new Shadows(world)
 
     this.listen()
@@ -103,7 +108,7 @@ export class Drawing {
   }
 
   show(scene: Scene) {
-    for (const part of this.parts) part.show?.(scene, this.scene)
+    for (const part of [...this.parts, this.lens]) part.show?.(scene, this.scene)
     this.scene = scene
   }
 
