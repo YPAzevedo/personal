@@ -24,6 +24,7 @@ import { shotFor } from "../shots.ts"
 
 const origin = new Vector3(LAMP.x, 0.17 * LAMP.s, LAMP.z)
 const white = new Color("#ffffff")
+const FLOAT = 0.19 // metres over the desk: clear of the pinball table, which stands in front of the lamp
 const unit = (value: number) => Math.max(0, Math.min(1, value))
 
 const onDesk = (kit: Kit, geometry: PlaneGeometry | RingGeometry, options: object) => {
@@ -112,7 +113,7 @@ export const makeSwatches = (
   let since = -1e9
   let laidOut = ""
 
-  // finds the spot over the desk that will appear at a chosen place on screen once the camera arrives
+  // finds the spot over the desk and the pinball table that will appear at a chosen place on screen once the camera arrives
   const layOut = () => {
     const { h, w } = size()
     laidOut = `${w}x${h}`
@@ -134,8 +135,8 @@ export const makeSwatches = (
     for (const drop of drops) {
       const x = w / 2 + (drop.index - (drop.count - 1) / 2) * gap
       const y = h - rows[drop.part]
-      drop.radius = (phone ? 12 : 13.5) * pixel * over(x, y, 0.03).distanceTo(view.position)
-      drop.home.copy(over(x, y, drop.radius * 1.9 + 0.004))
+      drop.radius = (phone ? 12 : 13.5) * pixel * over(x, y, FLOAT).distanceTo(view.position)
+      drop.home.copy(over(x, y, FLOAT))
     }
   }
 
@@ -172,7 +173,7 @@ export const makeSwatches = (
     if (isChosen) {
       const ring = rings[drop.part]
       const material = ring.material as MeshBasicMaterial
-      ring.position.set(home.x, 0.0012, home.z)
+      ring.position.set(home.x, home.y - radius * 1.5, home.z)
       ring.scale.setScalar(radius * (1.05 + (still ? 0 : 0.08 * Math.sin(t * 2.2))))
       material.opacity = 0.45 * e
       material.color.set(drop.value === "clear" ? "#ffffff" : drop.value).lerp(white, 0.5)

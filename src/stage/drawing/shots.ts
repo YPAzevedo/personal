@@ -30,7 +30,7 @@ const play: Framing = { look: [SCREEN.x, SCREEN.y - 0.035, SCREEN.z], from: [0, 
 const lamp = (phone: boolean): Framing =>
   phone
     ? { look: [LAMP.x, top * 0.29, LAMP.z], from: [0.26, 0.2, 1], half: [0.16, top * 0.84] }
-    : { look: [LAMP.x, top * 0.34, LAMP.z], from: [0, 0.3, 1], half: [0.3, top * 0.78] }
+    : { look: [LAMP.x, top * 0.34, LAMP.z], from: [0.4, 0.3, 1], half: [0.3, top * 0.78] }
 /** From over the player's shoulder: steep enough to read the table, low enough to see that it's a toy. */
 const pinball = (phone: boolean): Framing => {
   const { scale, turn, x, z } = PINBALL

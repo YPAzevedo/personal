@@ -1,6 +1,6 @@
 // Lava lamp: brushed base and cap, glass tube, its lights and halo.
 import { mk } from '../canvas.js';
-import { LAMP, LAVA_R, LAVA_HT } from './lamp-size.js';
+import { GLASS_R, LAMP, LAVA_R, LAVA_HT } from './lamp-size.js';
 import { LAVA_VS, LAVA_FS } from '../shaders/lava.js';
 /**
  * @param {any} kit
@@ -12,7 +12,7 @@ export function buildLamp(kit, M) {
   /** @type {any} */
   const out = { object: new T.Group() };
   const scene = out.object;
-  // lava lamp: slim tower on a flared brushed-metal base with a domed cap
+  // lava lamp: a glass tower on a flared brushed-metal base with a domed cap
   var lamp = new T.Group();
   lamp.position.set(LAMP.x, 0, LAMP.z);
   lamp.scale.setScalar(LAMP.s);
@@ -25,16 +25,16 @@ export function buildLamp(kit, M) {
   };
   var prof = [
     new T.Vector2(0, 0),
-    new T.Vector2(0.062, 0),
-    new T.Vector2(0.065, 0.002),
-    new T.Vector2(0.064, 0.006),
-    new T.Vector2(0.059, 0.008),
+    new T.Vector2(0.07, 0),
+    new T.Vector2(0.073, 0.002),
+    new T.Vector2(0.072, 0.006),
+    new T.Vector2(0.067, 0.008),
   ];
   for (var pi = 1; pi <= 24; pi++) {
     var pt = pi / 24;
-    prof.push(new T.Vector2(0.0215 + 0.0365 * Math.pow(1 - pt, 2.6), 0.008 + pt * 0.144));
+    prof.push(new T.Vector2(GLASS_R + (0.066 - GLASS_R) * Math.pow(1 - pt, 2.9), 0.008 + pt * 0.144));
   }
-  prof.push(new T.Vector2(0.0228, 0.152), new T.Vector2(0, 0.152));
+  prof.push(new T.Vector2(GLASS_R, 0.152), new T.Vector2(0, 0.152));
   lpick(add(new T.LatheGeometry(prof, 72), brushed, 0, 0, 0, lamp));
   out.lavaB = [];
   for (var lb = 0; lb < 9; lb++) out.lavaB.push(new T.Vector4(0, 0, 0, 1));
@@ -58,7 +58,7 @@ export function buildLamp(kit, M) {
   lpick(add(new T.CylinderGeometry(LAVA_R, LAVA_R, LAVA_HT, 48, 24), out.lava, 0, 0.152 + LAVA_HT / 2, 0, lamp, false));
   lpick(
     add(
-      new T.CylinderGeometry(0.0224, 0.0224, LAVA_HT + 0.002, 48, 1, true),
+      new T.CylinderGeometry(GLASS_R - 0.0004, GLASS_R - 0.0004, LAVA_HT + 0.002, 48, 1, true),
       new T.MeshPhysicalMaterial({
         color: 0x000000,
         roughness: 0.06,
@@ -75,10 +75,10 @@ export function buildLamp(kit, M) {
     ),
   );
   var capY = 0.152 + LAVA_HT;
-  lpick(add(new T.CylinderGeometry(0.0228, 0.0228, 0.048, 48), brushed, 0, capY + 0.024, 0, lamp));
-  lpick(add(new T.SphereGeometry(0.0228, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), brushed, 0, capY + 0.048, 0, lamp));
+  lpick(add(new T.CylinderGeometry(GLASS_R, GLASS_R, 0.038, 48), brushed, 0, capY + 0.019, 0, lamp));
+  lpick(add(new T.SphereGeometry(GLASS_R, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), brushed, 0, capY + 0.038, 0, lamp));
   add(
-    new T.TorusGeometry(0.0226, 0.0012, 6, 48),
+    new T.TorusGeometry(GLASS_R - 0.0002, 0.0012, 6, 48),
     std({ color: 0x18181c, roughness: 0.6 }),
     0,
     capY + 0.001,
@@ -86,7 +86,7 @@ export function buildLamp(kit, M) {
     lamp,
   ).rotation.x = Math.PI / 2;
   add(
-    new T.TorusGeometry(0.0226, 0.0012, 6, 48),
+    new T.TorusGeometry(GLASS_R - 0.0002, 0.0012, 6, 48),
     std({ color: 0x18181c, roughness: 0.6 }),
     0,
     0.1525,

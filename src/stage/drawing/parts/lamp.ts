@@ -10,8 +10,8 @@ import { LAMP, LAVA_HT, LAVA_R } from "../models/lamp-size.js"
 import { buildLamp } from "../models/lamp.js"
 import { MOODS } from "../moods.js"
 
-/** Each blob of wax: seconds for a trip up and down, and its size. */
-const blobs = [[8.5, 0.07], [11, 0.062], [13.5, 0.08], [9.5, 0.056], [12, 0.068], [14.5, 0.06], [10.5, 0.052]] as const
+/** Each blob of wax: seconds for a trip up and down, and its size. Warm wax is in no hurry. */
+const blobs = [[20, 0.088], [26, 0.074], [32, 0.1], [22, 0.064], [28, 0.082], [34, 0.07], [25, 0.056]] as const
 const slender = LAVA_R / LAVA_HT
 const liquidColor = (liquid: string) => liquid === "clear" ? "#cfd6dc" : liquid
 
@@ -46,7 +46,7 @@ export const makeLamp = (kit: Kit, world: World, site: Site, reachable: Reachabl
       now.clear = approach(now.clear, goal.clear, 4, dt)
 
       const { rise, x, y } = stir(model.lavaB, seconds)
-      const pulse = 0.5 + 0.5 * Math.sin(seconds * 0.9)
+      const pulse = 0.5 + 0.5 * Math.sin(seconds * 0.45)
       const { clear, glow, heat: heatOf, liquid, wax } = model.lava.uniforms
       wax.value.copy(now.wax)
       liquid.value.copy(now.liquid)
@@ -80,14 +80,14 @@ const stir = (at: ReadonlyArray<Vector4>, t: number) => {
     const up = u * u * (3 - 2 * u)
     const speed = Math.abs(3 * u * (1 - u) * Math.sin(phase))
     const by = 0.02 + 0.93 * up
-    const bx = Math.sin(t * 0.37 + i * 2.3) * 0.3 * slender
-    at[i]?.set(bx, by, size * (0.9 + 0.2 * Math.sin(t * 0.8 + i)), 1 + Math.min(0.55, speed * 1.1))
+    const bx = Math.sin(t * 0.18 + i * 2.3) * 0.38 * slender
+    at[i]?.set(bx, by, size * (0.9 + 0.2 * Math.sin(t * 0.4 + i)), 0.86 + Math.min(0.4, speed * 0.8))
     rise += up
     x += bx * size
     y += by * size
     mass += size
   })
-  at[7]?.set(0, -0.03, 0.085 + 0.01 * Math.sin(t * 0.6), 0.6) // the pool at the bottom
-  at[8]?.set(0, 1.02, 0.05, 0.6) // what sticks under the cap
+  at[7]?.set(0, -0.03, 0.11 + 0.012 * Math.sin(t * 0.3), 0.6) // the pool at the bottom
+  at[8]?.set(0, 1.02, 0.065, 0.6) // what sticks under the cap
   return { rise: rise / blobs.length, x: x / mass, y: y / mass }
 }
