@@ -1,1 +1,73 @@
 # goyago.dev
+
+A personal site where every page is a game cartridge. Pick one from the box and it plays on an old CRT TV.
+
+```sh
+bun install
+bun dev          # local server with hot reload
+bun test
+bun run typecheck
+bun run build    # static site in dist/
+bun start        # production server
+```
+
+**To change the words, colours or timings, edit [`src/site.ts`](src/site.ts).** Nothing else needs touching.
+
+## How it works
+
+Built with [Effect](https://effect.website) and Effect UI (`effect/ui`), on Bun and Three.js.
+
+```
+message ─→ update ─→ Room ─→ sceneOf ─→ Scene ─→ Drawing
+   ↑                                                │
+   └──────────────── facts ─────────────────────────┘
+```
+
+`Room` is the only state that decides anything. The 3D room is a view of it, like the HTML is: it is handed a `Scene`, animates toward it, and reports what people did ("tapped the lamp", "turned the ring"). It never decides what that means.
+
+## Where things are
+
+| Where | What it holds |
+| --- | --- |
+| `src/site.ts` | Your content and settings |
+| `src/domain/` | Plain data and pure functions: what the room is doing, and what that looks like |
+| `src/App.ts` | Messages, updates, commands and the page |
+| `src/components/Reader.ts` | The text version |
+| `src/preferences/` | What the browser remembers |
+| `src/stage/` | The `Stage` service: the one door between the app and the 3D room |
+| `src/stage/drawing/` | Three.js. `Drawing.ts` puts together one file per thing in `parts/` |
+| `src/main.ts` | The entry, where the browser's own services are plugged in |
+
+Imports point one way: `domain ← services ← components ← App ← main`.
+
+## Rules
+
+1. If it matters after a reload, in a test or to a screen reader, it belongs in `Room`. If it is only how something moves, it belongs in a part.
+2. Messages are facts in the past tense. `update` is pure; anything with an effect is a `Command`.
+3. A part reads the scene and never another part. If two parts must agree, the scene says so.
+4. `pinsOf` lists everything that can be pressed. Touch, mouse, keyboard and screen readers all use that one list.
+5. The motion switch stops what moves by itself. What a visitor moves must still glide.
+6. Shadows are kept until something moves. A part that moves anything casting a shadow calls `castMoved()` on the frame it was given.
+7. What never moves goes through `fuse`, which draws everything sharing a material at once. Name what does move, and it is left alone.
+
+## Staying fast
+
+- `models/fuse.ts` joins still objects, so a hundred screws cost what one does.
+- `Shadows.ts` redraws shadows only when something moved.
+- `Sharpness.ts` draws fewer pixels on a device that can't keep up, and only if that helps.
+- `Stage.ts` loads Three.js and the room on their own, so the page is usable before they arrive.
+- Name what you need from Three.js in `three.ts`. Nothing else is downloaded.
+
+## Common changes
+
+- **New object in the room:** add `parts/plant.ts` and list it in `Drawing.ts`. If it can be pressed, add a `Target`, a pin in `Room.ts`, and what it does in `press`. The compiler points at what is missing.
+- **New kind of cartridge:** write a program with `draw`, `action` and `press`, and register it in `drawing/screen/programs.js`.
+- **The pinball table:** its shape is all in `drawing/pinball/layout.ts`. The ball, the model and the artwork read the same numbers, so moving a bumper moves all three. Rules and physics are in `Game.ts`, and its tests play thirty games to catch a ball that sticks or escapes.
+- **Pixel art:** `pixelArt` in `src/site.ts` sets how chunky and how dithered the room is, and `null` brings back the smooth picture. The colours are ramps in `drawing/shaders/palette.ts`.
+- **New camera view:** add its name to `Scene.shot` and its framing to `drawing/shots.ts`.
+- **Another poster:** replace `drawing/art/battle-of-ai.webp`. The current one is drawn by `assets/poster/art.py` and aged by `age.py`; `render.sh` runs both.
+
+## Pinned versions
+
+- `effect` is pinned because `effect/ui` is still marked experimental and may change between minor releases.
+- `three` is pinned to 0.147 because later versions calculate colours and lights differently, which would change the look.
