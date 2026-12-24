@@ -30,7 +30,7 @@ export const site: Site = {
   lampWax: "#ffd21f",
   lampLiquid: "clear",
   crt: 0.85,
-  pixelArt: { across: 220, dither: 0.09 },
+  pixelArt: { across: 300, dither: 0.09 },
   cartridges: [
     {
       id: "about",

@@ -6,9 +6,9 @@ const RAMPS = {
   lamplight: ["#1d1b12", "#353022", "#4f492f", "#746a3a", "#9c8a36", "#cdb02c", "#ffdf3f", "#e0d08c", "#fff5a0"],
   red: ["#3c141c", "#7d2229", "#c83c2f", "#f0803a"],
   pink: ["#351a30", "#77305e", "#cc4f8b", "#f7a3c4"],
-  purple: ["#211640", "#46307e", "#8560cc", "#bda2ee"],
-  blue: ["#10284a", "#235a9e", "#4b9be0", "#a0dcf6"],
-  green: ["#0f2b2b", "#1c594f", "#37987a", "#8bd06a"]
+  purple: ["#211640", "#46307e", "#8560cc", "#9a62f2", "#bda2ee"],
+  blue: ["#10284a", "#235a9e", "#4b9be0", "#4fb8f5", "#a0dcf6"],
+  green: ["#0f2b2b", "#1c594f", "#37987a", "#8bd06a", "#a4f552"]
 }
 
 type Triple = readonly [number, number, number]
