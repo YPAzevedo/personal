@@ -1,4 +1,2 @@
-declare module "*.webp" {
-  const url: string
-  export default url
-}
+/** The bundler takes stylesheets, so TypeScript should too. */
+declare module "*.css"
