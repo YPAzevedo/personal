@@ -2,6 +2,7 @@
 import { Schema } from "effect"
 import { Cartridge, Row } from "./domain/Cartridge.ts"
 import type { TimingRules } from "./domain/Loading.ts"
+import type { Tuning } from "./domain/Tuning.ts"
 
 export const Site = Schema.Struct({
   name: Schema.String,
@@ -10,14 +11,6 @@ export const Site = Schema.Struct({
   /** Any value from `palette` in domain/Lamp.ts, or your own colour. */
   lampWax: Schema.String,
   lampLiquid: Schema.String,
-  /** Strength of the picture tube effect, 0 to 1. */
-  crt: Schema.Number,
-  /**
-   * Draws the room as dithered pixel art, or `null` for the smooth picture.
-   * `across`: how many pixels fit the short side of the window. Fewer are chunkier.
-   * `dither`: how far apart the colours that mix may be, from 0 to about 0.2.
-   */
-  pixelArt: Schema.NullOr(Schema.Struct({ across: Schema.Number, dither: Schema.Number })),
   /** Up to six, which is what fits in the box. */
   cartridges: Schema.Array(Cartridge)
 })
@@ -29,8 +22,6 @@ export const site: Site = {
   mood: "midnight",
   lampWax: "#ffd21f",
   lampLiquid: "clear",
-  crt: 0.85,
-  pixelArt: { across: 300, dither: 0.09 },
   cartridges: [
     {
       id: "about",
@@ -120,6 +111,16 @@ export const site: Site = {
       ]
     }
   ]
+}
+
+/**
+ * How the room looks and moves. What each one does is written in domain/Tuning.ts.
+ * `bun run debug` has a menu that changes them live and copies the result for pasting here.
+ */
+export const tuning: Tuning = {
+  picture: { pixels: true, across: 300, dither: 0.09, crt: 0.85, bloom: 1, exposure: 1 },
+  lights: { moon: 1, lamp: 1, tv: 1, poster: 1, desk: 1, sky: 1 },
+  motion: { wax: 1, pinball: 1, camera: 1, drift: 1 }
 }
 
 export const animation: {

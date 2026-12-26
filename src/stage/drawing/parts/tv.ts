@@ -1,6 +1,7 @@
 import type { Cartridge } from "#domain/Cartridge"
 import { Program, type Scene } from "#domain/Scene"
 import { Target } from "#domain/Target"
+import type { Tuning } from "#domain/Tuning"
 import type { Site } from "#site"
 import { Color, PointLight, type Scene as World, SpotLight } from "three"
 import { StageFact } from "../../services/Stage.ts"
@@ -36,11 +37,12 @@ export interface Television extends Part {
 
 export const makeTv = (kit: Kit, world: World, options: {
   readonly site: Site
+  readonly tuning: () => Tuning
   readonly drawables: ReadonlyMap<string, Drawable>
   readonly reachable: Reachable
   readonly report: Report
 }): Television => {
-  const { drawables, reachable, report, site } = options
+  const { drawables, reachable, report, site, tuning } = options
   const tube = new Tube(T)
   const model = buildTv(kit, tube.material)
   const light = makeGlow(world)
@@ -113,8 +115,8 @@ export const makeTv = (kit: Kit, world: World, options: {
       still = frame.still
       running.draw(tube.ctx, pix(tube.ctx), frame.now)
       const noisy = running instanceof Snow
-      tube.update(frame, { still, noisy, strength: site.crt })
-      light(tube, noisy, frame)
+      tube.update(frame, { still, noisy, strength: tuning().picture.crt })
+      light(tube, noisy, frame, tuning().lights.tv)
       drawChannel()
       model.ledMat.emissiveIntensity = tube.on > 0.01 ? 2.5 : 0.3
       if (running.action !== action) {
@@ -142,14 +144,14 @@ const makeGlow = (world: World) => {
   world.add(beam, beam.target, bounce)
   const white = new Color("#cfdcf0")
 
-  return (tube: Tube, noisy: boolean, { now, still }: Frame) => {
+  return (tube: Tube, noisy: boolean, { now, still }: Frame, strength: number) => {
     const bar = (((-now / 1000) * 0.045) % 1) + 1
     const hum = Math.exp(-Math.pow((0.5 - (bar % 1)) * 3, 2))
     const flicker = still ? 1 : (noisy ? 0.8 + Math.random() * 0.35 : 0.97 + Math.random() * 0.05) + 0.04 * hum
     beam.color.copy(tube.color).lerp(white, 0.3)
     bounce.color.copy(beam.color)
     beam.intensity = ((0.7 + 3.4 * tube.level) * tube.on * (1 - 0.15 * Math.max(0, tube.level - 0.25)) + 2.2 * tube.flash) *
-      flicker
-    bounce.intensity = (0.12 + 0.5 * tube.level) * tube.on * flicker
+      flicker * strength
+    bounce.intensity = (0.12 + 0.5 * tube.level) * tube.on * flicker * strength
   }
 }

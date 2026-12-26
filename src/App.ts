@@ -461,10 +461,10 @@ export const AppNoDeps = AppDef.make({
   }
 })
 
+/** Needs a `Stage` and somewhere to keep preferences. The entry provides both. */
 export const App = AppNoDeps.pipe(
   Component.provide(
     Layer.mergeAll(LoadPaused.layer, SavePaused.layer, PressScreen.layer, LoadPinballBest.layer, SavePinballBest.layer, FlipOnce.layer, LaunchBall.layer).pipe(
-      Layer.provideMerge(Stage.layer),
       Layer.provide(Preferences.layer)
     )
   )

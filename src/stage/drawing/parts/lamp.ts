@@ -1,5 +1,6 @@
 import type { LampColors } from "#domain/Lamp"
 import { Target } from "#domain/Target"
+import type { Tuning } from "#domain/Tuning"
 import type { Site } from "#site"
 import { Color, type Scene as World, type Vector4 } from "three"
 import type { Part, Reachable } from "../frame.ts"
@@ -15,7 +16,12 @@ const blobs = [[20, 0.088], [26, 0.074], [32, 0.1], [22, 0.064], [28, 0.082], [3
 const slender = LAVA_R / LAVA_HT
 const liquidColor = (liquid: string) => liquid === "clear" ? "#cfd6dc" : liquid
 
-export const makeLamp = (kit: Kit, world: World, site: Site, reachable: Reachable): Part => {
+export const makeLamp = (kit: Kit, world: World, options: {
+  readonly site: Site
+  readonly tuning: () => Tuning
+  readonly reachable: Reachable
+}): Part => {
+  const { reachable, site, tuning } = options
   const mood = MOODS[site.mood]
   const model = buildLamp(kit, mood)
   fuse(model.object)
@@ -40,7 +46,8 @@ export const makeLamp = (kit: Kit, world: World, site: Site, reachable: Reachabl
       speed = scene.paused ? 0 : scene.reducedMotion ? 0.35 : 1
     },
     frame: ({ dt }) => {
-      seconds += dt * speed
+      const { lights, motion } = tuning()
+      seconds += dt * speed * motion.wax
       now.wax.lerp(goal.wax, Math.min(1, dt * 4))
       now.liquid.lerp(goal.liquid, Math.min(1, dt * 4))
       now.clear = approach(now.clear, goal.clear, 4, dt)
@@ -56,12 +63,12 @@ export const makeLamp = (kit: Kit, world: World, site: Site, reachable: Reachabl
 
       const { halo, heatLight, lampLight } = model
       lampLight.color.copy(now.wax).lerp(now.liquid, 0.3 * (1 - now.clear)).lerp(heat, 0.12)
-      lampLight.intensity = 1.1 + 1.5 * rise + 0.35 * pulse
+      lampLight.intensity = (1.1 + 1.5 * rise + 0.35 * pulse) * lights.lamp
       lampLight.position.set(LAMP.x + x * LAVA_R * LAMP.s, (0.17 + y * 0.2) * LAMP.s, LAMP.z + 0.03)
       heatLight.color.copy(heat)
-      heatLight.intensity = 0.3 + 0.25 * (1 - rise) + 0.08 * pulse
+      heatLight.intensity = (0.3 + 0.25 * (1 - rise) + 0.08 * pulse) * lights.lamp
       halo.material.color.copy(lampLight.color)
-      halo.material.opacity = 0.18 + 0.22 * rise + 0.06 * pulse
+      halo.material.opacity = (0.18 + 0.22 * rise + 0.06 * pulse) * lights.lamp
       halo.position.y = (0.2 + y * 0.22) * LAMP.s
       halo.scale.setScalar((0.62 + 0.22 * rise) * LAMP.s)
     }

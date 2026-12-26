@@ -1,0 +1,32 @@
+/* the debug menu: a column beside the room, or a sheet under it on a phone, so the room stays in view */
+.debug,.debug-open{position:fixed;z-index:10;box-sizing:border-box;font:500 12px/1.3 Inter,sans-serif;color:#dfe2ea;background:rgba(14,15,22,.94);border:1px solid rgba(255,255,255,.14);color-scheme:dark;accent-color:#ffd21f}
+.debug-open{left:12px;bottom:12px;padding:9px 12px;border-radius:8px;cursor:pointer}
+.debug{right:12px;top:12px;bottom:12px;width:300px;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.debug header{display:flex;gap:8px;padding:10px 10px 0}
+.debug form{flex:1}
+.debug button,.debug input{font:inherit;color:inherit}
+.debug input[type=text]{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:#07080d}
+.debug button{padding:8px 10px;border:0;border-radius:7px;background:rgba(255,255,255,.08);cursor:pointer}
+.debug button:hover{background:rgba(255,255,255,.16)}
+.debug button:disabled{opacity:.4;cursor:default}
+.debug :focus-visible,.debug-open:focus-visible{outline:2px solid #ffd21f;outline-offset:1px}
+.debug p{margin:0}
+.debug .status{padding:9px 12px;font:500 11px/1.4 'IBM Plex Mono',monospace;color:#a3aabd;border-bottom:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums}
+.debug .rows{flex:1;overflow:auto;overscroll-behavior:contain;padding:4px 10px 14px}
+.debug fieldset{margin:12px 0 0;padding:0;border:0;min-width:0;display:flex;flex-wrap:wrap;gap:6px}
+.debug legend{padding:0 0 7px;color:#a3aabd}
+.debug .row:not(.act){width:100%;display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:8px;min-height:28px}
+.debug .row output{order:3;text-align:right;color:#a3aabd;font-variant-numeric:tabular-nums}
+.debug .changed>span,.debug .changed output{color:#ffd21f}
+.debug input[type=range]{width:100%;margin:0}
+.debug input[type=checkbox]{width:17px;height:17px;margin:0}
+.debug input[type=color]{width:100%;height:24px;padding:0;border:0;border-radius:5px;background:none;cursor:pointer}
+.debug .none{padding:20px 2px;color:#a3aabd}
+.debug footer{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-top:1px solid rgba(255,255,255,.1)}
+.debug footer p{width:100%;color:#a3aabd}
+@media (max-width:640px){
+  .debug{left:0;right:0;top:auto;bottom:0;width:auto;height:46vh;height:46dvh;border-radius:14px 14px 0 0;border-width:1px 0 0}
+  .debug input[type=text]{font-size:16px}
+  .debug button{padding:11px 12px}
+  .debug .row:not(.act){min-height:38px}
+}

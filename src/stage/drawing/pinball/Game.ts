@@ -117,9 +117,9 @@ export class Game {
     this.serve()
   }
 
-  /** Moves on by `dt` seconds and returns what happened. */
-  advance(dt: number): ReadonlyArray<Event> {
-    this.clock += Math.min(dt, 0.05) * PACE
+  /** Moves on by `dt` seconds, at `speed` times the usual pace, and returns what happened. */
+  advance(dt: number, speed = 1): ReadonlyArray<Event> {
+    this.clock += Math.min(dt, 0.05) * PACE * speed
     while (this.clock >= STEP) {
       this.clock -= STEP
       this.step()

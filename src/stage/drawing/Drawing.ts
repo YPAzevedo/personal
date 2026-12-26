@@ -1,5 +1,6 @@
 import type { Scene } from "#domain/Scene"
 import { Target } from "#domain/Target"
+import type { Tuning } from "#domain/Tuning"
 import type { Site } from "#site"
 import { ACESFilmicToneMapping, PCFSoftShadowMap, PerspectiveCamera, Scene as World, WebGLRenderer } from "three"
 import { type PinOptions, StageFact } from "../services/Stage.ts"
@@ -41,7 +42,8 @@ export class Drawing {
   readonly pinball: Pinball
   private readonly lens: Part
   private readonly shadows: Shadows
-  private readonly sharpness: Sharpness
+  private sharpness = new Sharpness(1)
+  private pixels: boolean | null = null
   private readonly started = performance.now()
   private readonly parts: ReadonlyArray<Part>
   private readonly listeners = new AbortController()
@@ -54,23 +56,18 @@ export class Drawing {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     site: Site,
+    private readonly tuning: () => Tuning,
     pins: ReadonlyMap<HTMLElement, PinOptions>,
     private readonly report: Report,
     /** Settles when the fonts arrive, if they weren't here in time. */
     lateLettering: Promise<unknown> | null
   ) {
-    // pixel art is drawn small and printed on the screen's own pixels, so there is nothing to soften
-    const density = window.devicePixelRatio || 1
-    this.sharpness = site.pixelArt === null
-      ? new Sharpness(Math.min(density, SHARP))
-      : new Sharpness(density, density)
     const renderer = this.renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" })
-    renderer.setPixelRatio(this.sharpness.ratio)
     renderer.debug.checkShaderErrors = false // asking makes the browser wait for each shader
     renderer.toneMapping = ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.05
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = PCFSoftShadowMap
+    this.followPicture()
     this.measure()
 
     const world = new World()
@@ -81,20 +78,20 @@ export class Drawing {
     const pointer = () => reachable.pointer.inside ? reachable.pointer : { x: 0, y: 0 }
 
     const console = makeConsole(kit, world, reachable)
-    this.tv = makeTv(kit, world, { site, drawables, reachable, report })
+    this.tv = makeTv(kit, world, { site, tuning, drawables, reachable, report })
     this.cartridges = makeCartridges(kit, world, { site, drawables, reachable, report, lean: () => pointer().x })
-    this.pinball = makePinball(kit, world, { reachable, report })
+    this.pinball = makePinball(kit, world, { tuning, reachable, report })
     this.parts = [
-      makeRoom(kit, world, site),
+      makeRoom(kit, world, site, tuning),
       this.tv,
       console,
       this.cartridges,
       this.pinball,
-      makeLamp(kit, world, site, reachable),
+      makeLamp(kit, world, { site, tuning, reachable }),
       makeSwatches(kit, world, { camera: this.camera, reachable, size }),
-      makeCamera(this.camera, { pointer, steady: this.tv.steady })
+      makeCamera(this.camera, { tuning, pointer, steady: this.tv.steady })
     ]
-    this.lens = makeLens(renderer, world, this.camera, { size, level: this.tv.level, pixelArt: site.pixelArt })
+    this.lens = makeLens(renderer, world, this.camera, { size, level: this.tv.level, tuning })
     this.shadows = new Shadows(world)
 
     this.listen()
@@ -127,6 +124,7 @@ export class Drawing {
     const elapsed = Math.max(0, now - this.last)
     this.last = now
     if (this.scene?.reading) return // the text version covers the room
+    this.followPicture()
     this.sharpen(now, elapsed)
     this.measure()
     const still = this.scene === null || this.scene.paused || this.scene.reducedMotion
@@ -140,6 +138,18 @@ export class Drawing {
     this.shadows.frame()
     this.lens.frame?.(frame)
     this.reaching.frame(this.press?.moved ?? false, this.scene?.usingKeys ?? false)
+  }
+
+  private followPicture() {
+    const { exposure, pixels } = this.tuning().picture
+    this.renderer.toneMappingExposure = 1.05 * exposure
+    if (pixels === this.pixels) return
+    this.pixels = pixels
+    // pixel art is drawn small and printed on the screen's own pixels, so there is nothing to soften
+    const density = window.devicePixelRatio || 1
+    this.sharpness = pixels ? new Sharpness(density, density) : new Sharpness(Math.min(density, SHARP))
+    this.canvas.style.imageRendering = pixels ? "pixelated" : "auto"
+    this.renderer.setPixelRatio(this.sharpness.ratio)
   }
 
   private sharpen(now: number, elapsed: number) {

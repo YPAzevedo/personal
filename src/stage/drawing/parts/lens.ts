@@ -1,5 +1,5 @@
 import type { Scene } from "#domain/Scene"
-import type { Site } from "#site"
+import type { Tuning } from "#domain/Tuning"
 import {
   HalfFloatType,
   NearestFilter,
@@ -61,14 +61,14 @@ const makeFilm = (renderer: WebGLRenderer, inputs: Values): Finish => {
 const makePixelArt = (
   renderer: WebGLRenderer,
   inputs: Values,
-  options: { readonly dither: number; readonly cell: () => number }
+  options: { readonly dither: () => number; readonly cell: () => number }
 ): Finish => {
   const vectors = (all: typeof PALETTE_LAB) => all.map((each) => new Vector3(...each))
   const art = new WebGLRenderTarget(4, 4, { depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter })
   const grid = new Vector2()
   const paint = makePass(DITHER_FS, {
     ...inputs,
-    dither: options.dither,
+    dither: 0,
     lab: vectors(PALETTE_LAB),
     rgb: vectors(PALETTE_RGB)
   })
@@ -82,7 +82,7 @@ const makePixelArt = (
       return { w: grid.x * finer, h: grid.y * finer }
     },
     draw: (light) => {
-      paint(renderer, art, light)
+      paint(renderer, art, { ...light, dither: options.dither() })
       enlarge(renderer, null, { cell: options.cell() })
     }
   }
@@ -92,7 +92,7 @@ const makePixelArt = (
 export const makeLens = (renderer: WebGLRenderer, world: World, camera: PerspectiveCamera, options: {
   readonly size: () => { readonly w: number; readonly h: number }
   readonly level: () => number
-  readonly pixelArt: Site["pixelArt"]
+  readonly tuning: () => Tuning
 }): Part => {
   const smooth = renderer.capabilities.isWebGL2 && renderer.extensions.has("EXT_color_buffer_float")
   const picture = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: smooth ? 4 : 0 })
@@ -111,25 +111,33 @@ export const makeLens = (renderer: WebGLRenderer, world: World, camera: Perspect
     strength: 0,
     ...Object.fromEntries(sizes.map(({ down }, i) => [`b${i}`, down.texture]))
   }
-  const { pixelArt } = options
   let shot: Scene["shot"] = "desk"
-  const goal = (across: number) => {
+  const goal = () => {
+    const { across, pixels } = options.tuning().picture
+    if (!pixels) return 1
     const { h, w } = options.size()
     const ratio = renderer.getPixelRatio()
     return pixelSize({ w: w * ratio, h: h * ratio }, shot, across)
   }
-  let cell = pixelArt === null ? 1 : goal(pixelArt.across)
-  const finish = pixelArt === null
-    ? makeFilm(renderer, inputs)
-    : makePixelArt(renderer, inputs, { dither: pixelArt.dither, cell: () => Math.round(cell) })
+  let cell = goal()
+  const finishes: { film?: Finish; art?: Finish } = {} // made when first needed
+  const finishNow = () =>
+    options.tuning().picture.pixels
+      ? finishes.art ??= makePixelArt(renderer, inputs, {
+        dither: () => options.tuning().picture.dither,
+        cell: () => Math.round(cell)
+      })
+      : finishes.film ??= makeFilm(renderer, inputs)
 
   let sized = ""
-  const resize = () => {
+  let last: Finish | null = null
+  const resize = (finish: Finish) => {
     const { h, w } = options.size()
     const ratio = renderer.getPixelRatio()
     const key = `${w}x${h}x${ratio}x${Math.round(cell)}`
-    if (key === sized) return
+    if (key === sized && finish === last) return
     sized = key
+    last = finish
     const room = finish.resize(Math.floor(w * ratio), Math.floor(h * ratio))
     picture.setSize(room.w, room.h)
     const half = Math.min(ratio, SHARP) / 2
@@ -151,8 +159,9 @@ export const makeLens = (renderer: WebGLRenderer, world: World, camera: Perspect
       shot = scene.shot
     },
     frame: ({ dt, now, still }) => {
-      if (pixelArt !== null) cell = approach(cell, goal(pixelArt.across), 4, dt)
-      resize()
+      const finish = finishNow()
+      cell = options.tuning().picture.pixels ? approach(cell, goal(), 4, dt) : 1
+      resize(finish)
       renderer.setRenderTarget(picture)
       renderer.render(world, camera)
       renderer.autoClear = false // every pass from here covers all of its target
@@ -163,7 +172,7 @@ export const makeLens = (renderer: WebGLRenderer, world: World, camera: Perspect
         blur(renderer, down, { t: across.texture, step1: alongY })
         from = down
       }
-      finish.draw({ strength: 0.6 + 0.4 * options.level() }, still ? 1000 : now)
+      finish.draw({ strength: (0.6 + 0.4 * options.level()) * options.tuning().picture.bloom }, still ? 1000 : now)
       renderer.autoClear = true
     }
   }

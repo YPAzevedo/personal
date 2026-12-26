@@ -1,5 +1,6 @@
 import type { Scene } from "#domain/Scene"
 import { Target } from "#domain/Target"
+import type { Tuning } from "#domain/Tuning"
 import type { Scene as World } from "three"
 import { StageFact } from "../../services/Stage.ts"
 import { approach, type Part, type Reachable, type Report } from "../frame.ts"
@@ -25,10 +26,11 @@ export interface Pinball extends Part {
 }
 
 export const makePinball = (kit: Kit, world: World, options: {
+  readonly tuning: () => Tuning
   readonly reachable: Reachable
   readonly report: Report
 }): Pinball => {
-  const { reachable, report } = options
+  const { reachable, report, tuning } = options
   const model = buildPinball(kit)
   // the flippers and bumpers move, but each moves as one
   const loose = [
@@ -105,7 +107,7 @@ export const makePinball = (kit: Kit, world: World, options: {
     const pulling = keys.plunger || [...fingers.values()].includes("plunger")
     if (pulling && game.phase !== "playing") pull = Math.min(1, pull + dt / FULL_PULL)
     else if (!pulling) letGo()
-    for (const event of game.advance(dt)) onEvent(event)
+    for (const event of game.advance(dt, tuning().motion.pinball)) onEvent(event)
   }
 
   const isMoving = () =>

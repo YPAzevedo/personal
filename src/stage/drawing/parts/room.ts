@@ -1,3 +1,4 @@
+import type { Tuning } from "#domain/Tuning"
 import type { Site } from "#site"
 import { CanvasTexture, Color, FogExp2, HemisphereLight, type Scene as World, SpotLight, sRGBEncoding } from "three"
 import { mk } from "../canvas.js"
@@ -25,13 +26,13 @@ const blinds = () => {
 }
 
 
-/** Walls and desk, and the light that belongs to nobody else. It never changes, so it has nothing to follow. */
-export const makeRoom = (kit: Kit, world: World, site: Site): Part => {
+/** Walls and desk, and the light that belongs to nobody else. */
+export const makeRoom = (kit: Kit, world: World, site: Site, tuning: () => Tuning): Part => {
   const mood = MOODS[site.mood]
   world.background = new Color(mood.fog)
   world.fog = new FogExp2(mood.fog, 0.22)
 
-  const moon = new SpotLight(mood.moon, 2.5, 0, 0.42, 0.5, 1)
+  const moon = new SpotLight(mood.moon, 1, 0, 0.42, 0.5, 1)
   moon.position.set(1.7, 1.9, 1.3)
   moon.target.position.set(-0.25, 0.35, -0.7)
   // @types/three has no `map` on lights yet
@@ -41,12 +42,12 @@ export const makeRoom = (kit: Kit, world: World, site: Site): Part => {
   moon.shadow.bias = -0.0004
   Object.assign(moon.shadow.camera, { near: 0.5, far: 6 })
 
-  const warm = new SpotLight(0xffd9b8, 0.9, 3, 0.5, 0.9, 2)
+  const warm = new SpotLight(0xffd9b8, 1, 3, 0.5, 0.9, 2)
   warm.position.set(-0.6, 1.1, 1.3)
   warm.target.position.set(0.3, 0.05, 0.47)
 
   // what spills onto the poster from a lamp somewhere out of view
-  const spill = new SpotLight(0xffc890, 1.9, 3, 0.34, 1, 1.2)
+  const spill = new SpotLight(0xffc890, 1, 3, 0.34, 1, 1.2)
   spill.position.set(POSTER.x + 0.42, 1.45, 0.35)
   spill.target.position.set(POSTER.x - 0.02, POSTER.y + 0.05, -0.75)
   spill.castShadow = true
@@ -54,11 +55,12 @@ export const makeRoom = (kit: Kit, world: World, site: Site): Part => {
   Object.assign(spill.shadow, { bias: -0.0004, normalBias: 0.001 })
   Object.assign(spill.shadow.camera, { near: 0.4, far: 3 })
 
+  const sky = new HemisphereLight(mood.sky, mood.ground)
   const { object } = buildRoom(kit, mood)
   fuse(object)
   world.add(
     object,
-    new HemisphereLight(mood.sky, mood.ground, 0.3),
+    sky,
     moon,
     moon.target,
     warm,
@@ -66,5 +68,13 @@ export const makeRoom = (kit: Kit, world: World, site: Site): Part => {
     spill,
     spill.target
   )
-  return {}
+  return {
+    frame: () => {
+      const { lights } = tuning()
+      moon.intensity = 2.5 * lights.moon
+      warm.intensity = 0.9 * lights.desk
+      spill.intensity = 1.9 * lights.poster
+      sky.intensity = 0.3 * lights.sky
+    }
+  }
 }

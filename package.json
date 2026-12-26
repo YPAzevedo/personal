@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "bun --hot src/server.ts",
+    "debug": "bun --hot src/server.ts --debug",
     "start": "NODE_ENV=production bun src/server.ts",
     "build": "bun run build.ts",
+    "build:debug": "bun run build.ts --debug",
     "test": "bun test",
     "typecheck": "tsc"
   },

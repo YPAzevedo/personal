@@ -4,6 +4,7 @@ import type { Scene } from "#domain/Scene"
 import { Target } from "#domain/Target"
 import type { Site } from "#site"
 import type { Drawing } from "../drawing/Drawing.ts"
+import { Dials } from "./Dials.ts"
 
 /** What the room reports: facts only. What they mean is for `update` to decide. */
 export const stageFacts = {
@@ -52,7 +53,8 @@ export class Stage extends Context.Service<Stage, {
   readonly flip: (side: "left" | "right") => Effect.Effect<void>
   readonly launchBall: Effect.Effect<void>
 }>()("goyago/stage/Stage") {
-  static readonly layer = Layer.sync(Stage, () => {
+  static readonly layer = Layer.effect(Stage, Effect.gen(function*() {
+    const { read } = yield* Dials
     const pins = new Map<HTMLElement, PinOptions>()
     let drawing: Drawing | null = null
 
@@ -67,7 +69,7 @@ export class Stage extends Context.Service<Stage, {
           const late = Option.isNone(inTime) ? lettering : null
           const room = yield* Effect.acquireRelease(
             Effect.try({
-              try: () => new Drawing(canvas, site, pins, report, late),
+              try: () => new Drawing(canvas, site, read, pins, report, late),
               catch: (cause) => new StageUnavailable({ cause })
             }),
             (room) =>
@@ -89,5 +91,5 @@ export class Stage extends Context.Service<Stage, {
       flip: (side) => Effect.sync(() => drawing?.pinball.flip(side)),
       launchBall: Effect.sync(() => drawing?.pinball.launch())
     })
-  })
+  }))
 }

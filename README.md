@@ -5,9 +5,11 @@ A personal site where every page is a game cartridge. Pick one from the box and 
 ```sh
 bun install
 bun dev          # local server with hot reload
+bun run debug    # the same, with the debug menu (Ctrl+K or Cmd+K)
 bun test
 bun run typecheck
 bun run build    # static site in dist/
+bun run build:debug  # static site with the debug menu, in dist-debug/
 bun start        # production server
 ```
 
@@ -36,6 +38,7 @@ message ─→ update ─→ Room ─→ sceneOf ─→ Scene ─→ Drawing
 | `src/preferences/` | What the browser remembers |
 | `src/stage/` | The `Stage` service: the one door between the app and the 3D room |
 | `src/stage/drawing/` | Three.js. `Drawing.ts` puts together one file per thing in `parts/` |
+| `src/debug/` | The debug menu. Only the debug build has it |
 | `src/main.ts` | The entry, where the browser's own services are plugged in |
 
 Imports point one way: `domain ← services ← components ← App ← main`.
@@ -50,6 +53,14 @@ Imports point one way: `domain ← services ← components ← App ← main`.
 6. Shadows are kept until something moves. A part that moves anything casting a shadow calls `castMoved()` on the frame it was given.
 7. What never moves goes through `fuse`, which draws everything sharing a material at once. Name what does move, and it is left alone.
 
+## The debug menu
+
+`bun run debug`, then Ctrl+K or Cmd+K, or the `debug` button on a phone. It goes to any view, plays any cartridge, makes rare things happen, and turns every value in `tuning` while the room runs. Changes stay in that browser until you reset them; **Copy tuning** gives you the code to paste into `src/site.ts`.
+
+- It has its own entry, `src/debug/main.ts`, and nothing outside `src/debug/` imports that folder, so the site can't include it. `build.test.ts` checks the built files.
+- **New value to tune:** add it to `domain/Tuning.ts` and `site.ts`, and read it where it matters with `tuning()`. The compiler then asks for its knob in `debug/knobs.ts`.
+- **New action:** add a line to `debug/actions.ts` with the facts it reports. The app can't tell them from a visitor's.
+
 ## Staying fast
 
 - `models/fuse.ts` joins still objects, so a hundred screws cost what one does.
@@ -63,7 +74,7 @@ Imports point one way: `domain ← services ← components ← App ← main`.
 - **New object in the room:** add `parts/plant.ts` and list it in `Drawing.ts`. If it can be pressed, add a `Target`, a pin in `Room.ts`, and what it does in `press`. The compiler points at what is missing.
 - **New kind of cartridge:** write a program with `draw`, `action` and `press`, and register it in `drawing/screen/programs.js`.
 - **The pinball table:** its shape is all in `drawing/pinball/layout.ts`. The ball, the model and the artwork read the same numbers, so moving a bumper moves all three. Rules and physics are in `Game.ts`, and its tests play thirty games to catch a ball that sticks or escapes.
-- **Pixel art:** `pixelArt` in `src/site.ts` sets how chunky and how dithered the room is, and `null` brings back the smooth picture. The colours are ramps in `drawing/shaders/palette.ts`.
+- **How it looks and moves:** `tuning` in `src/site.ts` has the pixel art, lights and speeds; `pixels: false` brings back the smooth picture. The pixel art's colours are ramps in `drawing/shaders/palette.ts`.
 - **New camera view:** add its name to `Scene.shot` and its framing to `drawing/shots.ts`.
 - **Another poster:** replace `drawing/art/battle-of-ai.webp`. The current one is drawn by `assets/poster/art.py` and aged by `age.py`; `render.sh` runs both.
 
