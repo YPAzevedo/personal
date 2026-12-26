@@ -1,0 +1,529 @@
+{
+  "cartridges": [
+    {
+      "id": "about",
+      "kind": "page",
+      "title": "About me",
+      "tag": "Player profile",
+      "color": "#e8634f",
+      "icon": "person",
+      "picture": "overworld",
+      "design": "pocket",
+      "rows": [
+        { "label": "Name", "value": "Yago Azevedo", "_tag": "Fact" },
+        { "label": "Class", "value": "[YOUR ROLE]", "_tag": "Fact" },
+        { "label": "Base", "value": "[YOUR CITY]", "_tag": "Fact" },
+        { "label": "Special", "value": "[WHAT YOU DO BEST]", "_tag": "Fact" },
+        { "text": "[A few lines about who you are, what you make and what you want to do next.]", "_tag": "Paragraph" }
+      ]
+    },
+    {
+      "id": "projects",
+      "kind": "page",
+      "title": "Projects",
+      "tag": "Build series",
+      "color": "#5b97ee",
+      "icon": "flag",
+      "picture": "dungeon",
+      "design": "blackbox",
+      "rows": [
+        { "title": "[PROJECT NAME]", "description": "[What it is + your part in it]", "_tag": "Item" },
+        { "title": "[PROJECT NAME]", "description": "[What it is + your part in it]", "_tag": "Item" },
+        { "title": "[PROJECT NAME]", "description": "[What it is + your part in it]", "_tag": "Item" }
+      ]
+    },
+    {
+      "id": "quest",
+      "kind": "page",
+      "title": "Quest log",
+      "tag": "Work history",
+      "color": "#e8b04a",
+      "icon": "sword",
+      "picture": "castle",
+      "design": "silver",
+      "rows": [
+        { "title": "[ROLE] @ [COMPANY]", "description": "[YEAR]-NOW. [What you shipped there]", "_tag": "Item" },
+        { "title": "[ROLE] @ [COMPANY]", "description": "[YEAR]-[YEAR]. [What you shipped there]", "_tag": "Item" },
+        { "title": "[ROLE] @ [COMPANY]", "description": "[YEAR]-[YEAR]. [What you shipped there]", "_tag": "Item" }
+      ]
+    },
+    {
+      "id": "inventory",
+      "kind": "page",
+      "title": "Inventory",
+      "tag": "Skills & tools",
+      "color": "#3d8f7a",
+      "icon": "chest",
+      "picture": "treasure",
+      "design": "designer",
+      "rows": [
+        { "label": "Skills", "value": "[Skill], [Skill], [Skill], [Skill]", "_tag": "Fact" },
+        { "label": "Tools", "value": "[Tool], [Tool], [Tool]", "_tag": "Fact" },
+        { "text": "[A line on how you like to work.]", "_tag": "Paragraph" }
+      ]
+    },
+    {
+      "id": "contact",
+      "kind": "page",
+      "title": "Contact",
+      "tag": "Get in touch",
+      "color": "#e27aa0",
+      "icon": "heart",
+      "picture": "signal",
+      "design": "picture",
+      "rows": [
+        { "label": "Email", "value": "[YOU@EMAIL.COM]", "_tag": "Fact" },
+        { "label": "Web", "value": "[YOURSITE.COM]", "_tag": "Fact" },
+        { "label": "Social", "value": "[@YOURHANDLE]", "_tag": "Fact" },
+        { "text": "[One line on what you would love to hear about.]", "_tag": "Paragraph" }
+      ]
+    },
+    {
+      "id": "deuce",
+      "kind": "game",
+      "title": "Deuce",
+      "tag": "Paddle duel",
+      "color": "#ff8a3d",
+      "icon": "joystick",
+      "picture": "space",
+      "design": "textlabel",
+      "rows": [
+        { "title": "One player vs the CPU", "description": "", "_tag": "Item" },
+        { "title": "First to 7 points wins", "description": "", "_tag": "Item" },
+        { "title": "Smash through the center wall", "description": "", "_tag": "Item" }
+      ]
+    }
+  ],
+  "designs": {
+    "pocket": {
+      "shell": "pocket",
+      "layers": [
+        { "_tag": "Fill", "name": "Paper", "at": [ 0, 0, 100, 100 ], "colors": [ "#cfcbc2" ], "angle": 0, "round": 0 },
+        {
+          "_tag": "Text",
+          "name": "System",
+          "at": [ 4.4, 2.8, 41.9, 6 ],
+          "text": "Pocket system",
+          "font": "poster italic",
+          "color": "#18181c",
+          "align": "left",
+          "letters": "upper",
+          "outline": null
+        },
+        {
+          "_tag": "Text",
+          "name": "Trademark",
+          "at": [ 46.9, 2.8, 5, 2.8 ],
+          "text": "TM",
+          "font": "poster light",
+          "color": "#18181c",
+          "align": "left",
+          "letters": "upper",
+          "outline": null
+        },
+        { "_tag": "Picture", "name": "Picture", "at": [ 3.1, 12.1, 93.8, 84.4 ], "scene": "own" },
+        {
+          "_tag": "Text",
+          "name": "Title",
+          "at": [ 6.9, 15.6, 85, 12.1 ],
+          "text": "{title}",
+          "font": "arcade",
+          "color": "#ffd35c",
+          "align": "left",
+          "letters": "upper",
+          "outline": { "color": "#18181c", "thickness": 2.2 }
+        },
+        { "_tag": "Fill", "name": "Underline", "at": [ 6.9, 29.1, 62.5, 1.4 ], "colors": [ "accent" ], "angle": 0, "round": 0 },
+        {
+          "_tag": "Text",
+          "name": "Code",
+          "at": [ 5, 91.5, 37.5, 3.2 ],
+          "text": "PKT-{channel}-USA",
+          "font": "typewriter",
+          "color": "#ffffff",
+          "align": "left",
+          "letters": "upper",
+          "outline": null
+        },
+        { "_tag": "Fill", "name": "Seal", "at": [ 84.4, 87.9, 10, 7.1 ], "colors": [ "#d8b24a" ], "angle": 0, "round": 100 },
+        {
+          "_tag": "Text",
+          "name": "Seal words",
+          "at": [ 84.7, 90.1, 9.4, 2.5 ],
+          "text": "Quality",
+          "font": "poster",
+          "color": "#4a3a10",
+          "align": "center",
+          "letters": "upper",
+          "outline": null
+        }
+      ]
+    },
+    "blackbox": {
+      "shell": "grey",
+      "layers": [
+        { "_tag": "Fill", "name": "Black", "at": [ 0, 0, 100, 100 ], "colors": [ "#050506" ], "angle": 0, "round": 0 },
+        { "_tag": "Picture", "name": "Picture", "at": [ 5, 30.1, 90, 52 ], "scene": "own" },
+        {
+          "_tag": "Text",
+          "name": "Title halo",
+          "at": [ 5.3, 7.6, 81.2, 14.1 ],
+          "turn": -6.9,
+          "text": "{title}",
+          "font": "arcade",
+          "color": "#050506",
+          "align": "left",
+          "letters": "upper",
+          "outline": { "color": "#ffffff", "thickness": 2.5 }
+        },
+        {
+          "_tag": "Text",
+          "name": "Title",
+          "at": [ 5.3, 7.6, 81.2, 14.1 ],
+          "turn": -6.9,
+          "text": "{title}",
+          "font": "arcade",
+          "color": "accent",
+          "align": "left",
+          "letters": "upper",
+          "outline": { "color": "#050506", "thickness": 1.25 }
+        },
+        {
+          "_tag": "Group",
+          "name": "Badge",
+          "at": [ 5, 87.4, 7.5, 8.2 ],
+          "layers": [
+            { "_tag": "Fill", "name": "Back", "at": [ 0, 0, 100, 100 ], "colors": [ "accent" ], "angle": 0, "round": 0 },
+            { "_tag": "Sprite", "name": "Icon", "at": [ 8.3, 13.6, 83.3, 72.7 ], "art": "own", "line": "#050506", "fill": "#ffffff" },
+            { "_tag": "Frame", "name": "Edge", "at": [ 0, 0, 100, 100 ], "color": "#ffffff", "thickness": 0.3, "round": 0 }
+          ]
+        },
+        {
+          "_tag": "Text",
+          "name": "Series",
+          "at": [ 14.4, 88.8, 71.9, 4.8 ],
+          "text": "{tag}",
+          "font": "poster",
+          "color": "#ffffff",
+          "align": "left",
+          "letters": "upper",
+          "outline": null
+        }
+      ]
+    },
+    "textlabel": {
+      "shell": "black",
+      "layers": [
+        { "_tag": "Fill", "name": "Black", "at": [ 0, 0, 100, 100 ], "colors": [ "#0e0e10" ], "angle": 0, "round": 0 },
+        { "_tag": "Frame", "name": "Border", "at": [ 1.7, 2.8, 96.6, 94.4 ], "color": "#8d8d93", "thickness": 0.9, "round": 0 },
+        {
+          "_tag": "Text",
+          "name": "Title",
+          "at": [ 6.2, 7.1, 86.2, 22.4 ],
+          "text": "{title}",
+          "font": "rounded",
+          "color": "accent",
+          "align": "left",
+          "letters": "lower",
+          "outline": null
+        },
+        {
+          "_tag": "Group",
+          "name": "Variations",
+          "at": [ 6.9, 33.7, 87.5, 26 ],
+          "layers": [
+            {
+              "_tag": "Group",
+              "name": "Line 1",
+              "at": [ 0, 0, 100, 29.4 ],
+              "layers": [
+                {
+                  "_tag": "Text",
+                  "name": "Number",
+                  "at": [ 0, 0, 6, 86 ],
+                  "text": "1",
+                  "font": "poster light",
+                  "color": "accent",
+                  "align": "left",
+                  "letters": "typed",
+                  "outline": null
+                },
+                {
+                  "_tag": "Text",
+                  "name": "Words",
+                  "at": [ 6.4, 0, 93.6, 86 ],
+                  "text": "{line 1}",
+                  "font": "poster light",
+                  "color": "#e6e2d8",
+                  "align": "left",
+                  "letters": "typed",
+                  "outline": null
+                }
+              ]
+            },
+            {
+              "_tag": "Group",
+              "name": "Line 2",
+              "at": [ 0, 35.3, 100, 29.4 ],
+              "layers": [
+                {
+                  "_tag": "Text",
+                  "name": "Number",
+                  "at": [ 0, 0, 6, 86 ],
+                  "text": "2",
+                  "font": "poster light",
+                  "color": "accent",
+                  "align": "left",
+                  "letters": "typed",
+                  "outline": null
+                },
+                {
+                  "_tag": "Text",
+                  "name": "Words",
+                  "at": [ 6.4, 0, 93.6, 86 ],
+                  "text": "{line 2}",
+                  "font": "poster light",
+                  "color": "#e6e2d8",
+                  "align": "left",
+                  "letters": "typed",
+                  "outline": null
+                }
+              ]
+            },
+            {
+              "_tag": "Group",
+              "name": "Line 3",
+              "at": [ 0, 70.6, 100, 29.4 ],
+              "layers": [
+                {
+                  "_tag": "Text",
+                  "name": "Number",
+                  "at": [ 0, 0, 6, 86 ],
+                  "text": "3",
+                  "font": "poster light",
+                  "color": "accent",
+                  "align": "left",
+                  "letters": "typed",
+                  "outline": null
+                },
+                {
+                  "_tag": "Text",
+                  "name": "Words",
+                  "at": [ 6.4, 0, 93.6, 86 ],
+                  "text": "{line 3}",
+                  "font": "poster light",
+                  "color": "#e6e2d8",
+                  "align": "left",
+                  "letters": "typed",
+                  "outline": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "_tag": "Text",
+          "name": "Controls",
+          "at": [ 6.2, 81.6, 87.5, 5.1 ],
+          "text": "Use with mouse or keyboard",
+          "font": "poster light",
+          "color": "#9c9ca3",
+          "align": "left",
+          "letters": "typed",
+          "outline": null
+        },
+        {
+          "_tag": "Text",
+          "name": "Credits",
+          "at": [ 6.2, 88.3, 87.5, 5.1 ],
+          "text": "VC-{channel}0   © [YEAR] {owner}",
+          "font": "poster light",
+          "color": "#9c9ca3",
+          "align": "left",
+          "letters": "upper",
+          "outline": null
+        }
+      ]
+    },
+    "picture": {
+      "shell": "black",
+      "layers": [
+        { "_tag": "Fill", "name": "Black", "at": [ 0, 0, 100, 100 ], "colors": [ "#0b0b0c" ], "angle": 0, "round": 0 },
+        {
+          "_tag": "Text",
+          "name": "Title",
+          "at": [ 4.4, 4.1, 90.6, 13.3 ],
+          "text": "{title}",
+          "font": "poster",
+          "color": "accent",
+          "align": "left",
+          "letters": "upper",
+          "outline": null
+        },
+        { "_tag": "Picture", "name": "Picture", "at": [ 3.1, 20.4, 93.8, 75.5 ], "scene": "own" },
+        {
+          "_tag": "Text",
+          "name": "Maker",
+          "at": [ 5.6, 80.6, 56.2, 12.2 ],
+          "text": "{maker}",
+          "font": "poster italic",
+          "color": "#ffffffe0",
+          "align": "left",
+          "letters": "upper",
+          "outline": null
+        },
+        {
+          "_tag": "Text",
+          "name": "Code",
+          "at": [ 62.5, 87.8, 31.9, 5.1 ],
+          "text": "VC-{channel}0",
+          "font": "poster",
+          "color": "#ffffffcc",
+          "align": "right",
+          "letters": "upper",
+          "outline": null
+        }
+      ]
+    },
+    "silver": {
+      "shell": "black",
+      "layers": [
+        {
+          "_tag": "Fill",
+          "name": "Silver",
+          "at": [ 0, 0, 100, 100 ],
+          "colors": [ "#d9dbe0", "#a9adb6", "#cfd2d8" ],
+          "angle": 32,
+          "round": 0
+        },
+        {
+          "_tag": "Stripes",
+          "name": "Brushing",
+          "at": [ 0, 0, 100, 100 ],
+          "colors": [ "#0000000a", "#ffffff0d" ],
+          "direction": "down",
+          "count": 98,
+          "gap": 50
+        },
+        {
+          "_tag": "Text",
+          "name": "Kind",
+          "at": [ 4.4, 4.1, 46.9, 5.1 ],
+          "text": "Video game cartridge",
+          "font": "poster",
+          "color": "#1b1b20",
+          "align": "left",
+          "letters": "upper",
+          "outline": null
+        },
+        {
+          "_tag": "Text",
+          "name": "System",
+          "at": [ 51.9, 4.1, 43.8, 5.1 ],
+          "text": "{owner} 2600",
+          "font": "poster",
+          "color": "#1b1b20",
+          "align": "right",
+          "letters": "upper",
+          "outline": null
+        },
+        { "_tag": "Picture", "name": "Picture", "at": [ 12.5, 12.2, 75, 67.3 ], "scene": "own" },
+        { "_tag": "Fill", "name": "Band", "at": [ 0, 68.4, 100, 13.3 ], "colors": [ "#c8202b" ], "angle": 0, "round": 0 },
+        {
+          "_tag": "Text",
+          "name": "Title",
+          "at": [ 4.7, 69.9, 90.6, 10.2 ],
+          "text": "{title}",
+          "font": "poster",
+          "color": "#ffffff",
+          "align": "center",
+          "letters": "upper",
+          "outline": null
+        },
+        {
+          "_tag": "Text",
+          "name": "Credits",
+          "at": [ 2.5, 92.9, 95, 4.6 ],
+          "text": "Use with mouse controllers  ·  VC-{channel}0  ·  © [YEAR] {owner}",
+          "font": "poster light",
+          "color": "#26262c",
+          "align": "center",
+          "letters": "typed",
+          "outline": null
+        }
+      ]
+    },
+    "designer": {
+      "shell": "black",
+      "layers": [
+        { "_tag": "Fill", "name": "Colour", "at": [ 0, 0, 100, 100 ], "colors": [ "accent" ], "angle": 0, "round": 0 },
+        {
+          "_tag": "Text",
+          "name": "Maker",
+          "at": [ 4.4, 4.1, 11.9, 6.6 ],
+          "text": "{maker}",
+          "font": "poster italic",
+          "color": "#ffffff",
+          "align": "left",
+          "letters": "upper",
+          "outline": null
+        },
+        {
+          "_tag": "Stripes",
+          "name": "Rainbow",
+          "at": [ 17.5, 6.1, 14.1, 4.1 ],
+          "colors": [ "#ffd35c", "#ff8a3d", "#e8634f", "#c84a8a", "#6c5ce7" ],
+          "direction": "across",
+          "count": 5,
+          "gap": 22
+        },
+        {
+          "_tag": "Text",
+          "name": "Title",
+          "at": [ 4.4, 15.3, 41.9, 12.2 ],
+          "text": "{title}",
+          "font": "poster",
+          "color": "#ffffff",
+          "align": "left",
+          "letters": "upper",
+          "outline": null
+        },
+        {
+          "_tag": "Text",
+          "name": "Tag",
+          "at": [ 4.4, 30.6, 41.9, 5.6 ],
+          "text": "{tag}",
+          "font": "poster light",
+          "color": "#ffffffd9",
+          "align": "left",
+          "letters": "upper",
+          "outline": null
+        },
+        {
+          "_tag": "Text",
+          "name": "Credit",
+          "at": [ 4.4, 81.6, 40.6, 5.1 ],
+          "text": "Designed by",
+          "font": "poster light italic",
+          "color": "#ffffffd9",
+          "align": "left",
+          "letters": "typed",
+          "outline": null
+        },
+        {
+          "_tag": "Text",
+          "name": "Designer",
+          "at": [ 4.4, 88.8, 40.6, 5.6 ],
+          "text": "{owner}",
+          "font": "poster italic",
+          "color": "#ffffff",
+          "align": "left",
+          "letters": "typed",
+          "outline": null
+        },
+        { "_tag": "Picture", "name": "Picture", "at": [ 48, 5.1, 48.9, 89.8 ], "scene": "own" },
+        { "_tag": "Frame", "name": "Picture frame", "at": [ 47.7, 4.6, 49.5, 90.8 ], "color": "#ffffff", "thickness": 0.6, "round": 4 }
+      ]
+    }
+  }
+}
