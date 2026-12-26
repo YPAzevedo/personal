@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "bun --hot src/server.ts",
     "debug": "bun --hot src/server.ts --debug",
+    "studio": "bun src/studio/server.ts",
     "start": "NODE_ENV=production bun src/server.ts",
     "build": "bun run build.ts",
     "build:debug": "bun run build.ts --debug",

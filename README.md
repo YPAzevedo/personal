@@ -6,6 +6,7 @@ A personal site where every page is a game cartridge. Pick one from the box and 
 bun install
 bun dev          # local server with hot reload
 bun run debug    # the same, with the debug menu (Ctrl+K or Cmd+K)
+bun run studio   # make and edit cartridges
 bun test
 bun run typecheck
 bun run build    # static site in dist/
@@ -13,7 +14,7 @@ bun run build:debug  # static site with the debug menu, in dist-debug/
 bun start        # production server
 ```
 
-**To change the words, colours or timings, edit [`src/site.ts`](src/site.ts).** Nothing else needs touching.
+**To change the cartridges, use `bun run studio`. For your name, the timings and the look of the room, edit [`src/site.ts`](src/site.ts).** Nothing else needs touching.
 
 ## How it works
 
@@ -31,7 +32,8 @@ message ─→ update ─→ Room ─→ sceneOf ─→ Scene ─→ Drawing
 
 | Where | What it holds |
 | --- | --- |
-| `src/site.ts` | Your content and settings |
+| `src/site.ts` | Who you are, and how the room looks and moves |
+| `src/content/shelf.json` | The cartridges and their designs. The studio writes it, and it can be edited by hand |
 | `src/domain/` | Plain data and pure functions: what the room is doing, and what that looks like |
 | `src/App.ts` | Messages, updates, commands and the page |
 | `src/components/Reader.ts` | The text version |
@@ -39,6 +41,7 @@ message ─→ update ─→ Room ─→ sceneOf ─→ Scene ─→ Drawing
 | `src/stage/` | The `Stage` service: the one door between the app and the 3D room |
 | `src/stage/drawing/` | Three.js. `Drawing.ts` puts together one file per thing in `parts/` |
 | `src/debug/` | The debug menu. Only the debug build has it |
+| `src/studio/` | The cartridge studio. Only `bun run studio` has it |
 | `src/main.ts` | The entry, where the browser's own services are plugged in |
 
 Imports point one way: `domain ← services ← components ← App ← main`.
@@ -52,6 +55,20 @@ Imports point one way: `domain ← services ← components ← App ← main`.
 5. The motion switch stops what moves by itself. What a visitor moves must still glide.
 6. Shadows are kept until something moves. A part that moves anything casting a shadow calls `castMoved()` on the frame it was given.
 7. What never moves goes through `fuse`, which draws everything sharing a material at once. Name what does move, and it is left alone.
+
+## The cartridge studio
+
+`bun run studio` opens a workbench for the labels, and the room beside it, which reloads when you save. It writes `src/content/shelf.json`.
+
+**A label is a layer made of layers.** Each layer has a box, in percent of whatever holds it, and paints inside it knowing nothing else. A `Group` is a layer that holds layers, so a badge, a list or a whole label can go inside another and still fit. A design never names a cartridge: it says `{title}`, `accent` or `own`, and each cartridge that wears it fills those in.
+
+The studio is built the same way:
+
+- `tree.ts` has every edit there is: change, insert, remove and move, at a path. A cartridge, a row and a layer three groups deep all use them.
+- `parts/list.ts` draws a list, and a group's layers are a list inside an entry of a list. `parts/form.ts` draws a form, and a field can hold a form.
+- `fields.ts` says how each kind of thing is edited. The forms come from it.
+
+**New kind of layer:** add it to `domain/Design.ts`. The compiler then asks how it is painted (`drawing/art/paint.ts`), how it is edited, and what a new one looks like (`studio/fields.ts`). A new picture goes in `drawing/art/scenes.js`, a new plastic in `drawing/models/shells.ts`.
 
 ## The debug menu
 

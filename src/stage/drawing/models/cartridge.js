@@ -1,11 +1,11 @@
 // Cartridge models: shell, label, moulded back, screws, seam and contacts.
 import { mk, rrect, seeded, fitText } from '../canvas.js';
-import { STYLES, drawLabel } from '../art/labels.js';
+import { paintLabel } from '../art/paint.ts';
+import { labelSize, SHELLS } from './shells.ts';
 import { wearLabel, wearOf, wornPlastic } from '../art/wear.js';
 
 function shellMaterial(T, S, wear) {
-  const looks = { pocket: [0xbdbab3, 0.55], grey: [0x8b8d97, 0.55], black: [0x1c1c21, 0.5] };
-  const [color, roughness] = looks[S.shell];
+  const { color, roughness } = S;
   const map = new T.CanvasTexture(wornPlastic(wear));
   map.encoding = T.sRGBEncoding;
   // old plastic yellows, the pale shells most of all
@@ -15,10 +15,10 @@ function shellMaterial(T, S, wear) {
 
 // The label, with one upper corner that may have started to come away.
 function peeling(T, S, { corner, peel }) {
-  const geometry = new T.PlaneGeometry(S.lw, S.lh, 16, 16);
+  const geometry = new T.PlaneGeometry(S.label.w, S.label.h, 16, 16);
   const at = geometry.attributes.position;
   for (let i = 0; i < at.count; i++) {
-    const near = (corner * at.getX(i)) / S.lw + at.getY(i) / S.lh; // 1 at the corner
+    const near = (corner * at.getX(i)) / S.label.w + at.getY(i) / S.label.h; // 1 at the corner
     at.setZ(i, peel * Math.pow(Math.max(0, (near - 0.66) / 0.34), 2));
   }
   geometry.computeVertexNormals();
@@ -43,7 +43,7 @@ export class CartridgeFactory {
     const T = this.T,
       cache = this.geoCache;
     const geo = (key, make) => cache[key] || (cache[key] = make());
-    var S = STYLES[c.style],
+    var S = { shell: c.design.shell, ...SHELLS[c.design.shell] },
       g = new T.Group(),
       wear = wearOf(c.title),
       sm = shellMaterial(T, S, wear);
@@ -60,8 +60,8 @@ export class CartridgeFactory {
     var rgeo = geo('r' + S.w, function () {
       return new T.BoxGeometry(S.w * 0.82, 0.003, 0.003);
     });
-    var r0 = S.ridge === 'top' ? S.ly + S.lh / 2 + 0.008 : 0.008,
-      r1 = S.ridge === 'top' ? S.h - 0.006 : S.ly - S.lh / 2 - 0.006;
+    var r0 = S.ridge === 'top' ? S.label.y + S.label.h / 2 + 0.008 : 0.008,
+      r1 = S.ridge === 'top' ? S.h - 0.006 : S.label.y - S.label.h / 2 - 0.006;
     for (var ry = r0; ry <= r1 + 1e-6; ry += 0.007) {
       var rg = new T.Mesh(rgeo, sm);
       rg.position.set(0, ry, 0.0115);
@@ -82,7 +82,7 @@ export class CartridgeFactory {
       peeling(T, S, wear),
       mat,
     );
-    lab.position.set(0, S.ly, 0.0113);
+    lab.position.set(0, S.label.y, 0.0113);
     lab.rotation.z = wear.crooked;
     g.add(lab);
     var et = this.endTex(T, c),
@@ -112,11 +112,9 @@ export class CartridgeFactory {
     };
   }
   labelTex(T, cart, ownerName, wear) {
-    const S = STYLES[cart.style],
-      W = 320,
-      H = Math.round((320 * S.lh) / S.lw),
+    const { w: W, h: H } = labelSize(cart.design.shell, 320),
       c = mk(W, H);
-    drawLabel(c.getContext('2d'), W, H, cart, ownerName);
+    paintLabel(c.getContext('2d'), W, H, { ...cart, owner: ownerName });
     wearLabel(c.getContext('2d'), W, H, wear);
     const t = new T.CanvasTexture(c);
     t.encoding = T.sRGBEncoding;
@@ -413,13 +411,13 @@ export class CartridgeFactory {
     // raised frame around the front label
     put(
       geo('bez' + k, function () {
-        var o = round(S.lw + 0.0045, S.lh + 0.0045, 0.002);
-        o.holes.push(round(S.lw + 0.0004, S.lh + 0.0004, 0.0006));
+        var o = round(S.label.w + 0.0045, S.label.h + 0.0045, 0.002);
+        o.holes.push(round(S.label.w + 0.0004, S.label.h + 0.0004, 0.0006));
         return new T.ExtrudeGeometry(o, { depth: 0.0011, bevelEnabled: false, curveSegments: 4 });
       }),
       sm,
       0,
-      S.ly,
+      S.label.y,
       0.0109,
     );
     // back plate, screws and the open connector edge

@@ -87,3 +87,31 @@ export const wornPlastic = ({ seed }) => {
   }
   return c;
 };
+
+/* age: edge rub, scuffs, paper grain */
+export function scuff(g, W, H, r) {
+  for (var i = 0; i < 900; i++) {
+    g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+    g.fillRect(r() * W, r() * H, 1, 1);
+  }
+  g.strokeStyle = 'rgba(255,255,255,0.10)';
+  g.lineWidth = 2.5;
+  g.setLineDash([18, 7, 4, 12]);
+  g.strokeRect(1, 1, W - 2, H - 2);
+  g.setLineDash([]);
+  g.strokeStyle = 'rgba(255,255,255,0.07)';
+  g.lineWidth = 0.8;
+  for (var k = 0; k < 6; k++) {
+    var sx = r() * W,
+      sy = r() * H;
+    g.beginPath();
+    g.moveTo(sx, sy);
+    g.lineTo(sx + (r() - 0.5) * 40, sy + (r() - 0.5) * 12);
+    g.stroke();
+  }
+  var v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
+  v.addColorStop(0, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(0,0,0,0.22)');
+  g.fillStyle = v;
+  g.fillRect(0, 0, W, H);
+}

@@ -1,6 +1,8 @@
-// Everything you would normally want to change: who you are, what is on the cartridges, and how things move.
+// Who you are, how the room looks and how things move. The cartridges are in content/shelf.json: `bun run studio` edits them.
 import { Schema } from "effect"
-import { Cartridge, Row } from "./domain/Cartridge.ts"
+import shelfFile from "./content/shelf.json"
+import { BOX_HOLDS, Cartridge, Shelf } from "./domain/Cartridge.ts"
+import { Design } from "./domain/Design.ts"
 import type { TimingRules } from "./domain/Loading.ts"
 import type { Tuning } from "./domain/Tuning.ts"
 
@@ -11,10 +13,12 @@ export const Site = Schema.Struct({
   /** Any value from `palette` in domain/Lamp.ts, or your own colour. */
   lampWax: Schema.String,
   lampLiquid: Schema.String,
-  /** Up to six, which is what fits in the box. */
-  cartridges: Schema.Array(Cartridge)
+  cartridges: Schema.Array(Cartridge),
+  designs: Schema.Record(Schema.String, Design)
 })
 export type Site = typeof Site.Type
+
+const shelf = Schema.decodeUnknownSync(Shelf)(shelfFile)
 
 export const site: Site = {
   name: "Yago Azevedo",
@@ -22,95 +26,8 @@ export const site: Site = {
   mood: "midnight",
   lampWax: "#ffd21f",
   lampLiquid: "clear",
-  cartridges: [
-    {
-      id: "about",
-      kind: "page",
-      style: "pocket",
-      color: "#e8634f",
-      icon: "person",
-      title: "About me",
-      tag: "Player profile",
-      rows: [
-        Row.Fact({ label: "Name", value: "Yago Azevedo" }),
-        Row.Fact({ label: "Class", value: "[YOUR ROLE]" }),
-        Row.Fact({ label: "Base", value: "[YOUR CITY]" }),
-        Row.Fact({ label: "Special", value: "[WHAT YOU DO BEST]" }),
-        Row.Paragraph({ text: "[A few lines about who you are, what you make and what you want to do next.]" })
-      ]
-    },
-    {
-      id: "projects",
-      kind: "page",
-      style: "blackbox",
-      color: "#5b97ee",
-      icon: "flag",
-      title: "Projects",
-      tag: "Build series",
-      rows: [
-        Row.Item({ title: "[PROJECT NAME]", description: "[What it is + your part in it]" }),
-        Row.Item({ title: "[PROJECT NAME]", description: "[What it is + your part in it]" }),
-        Row.Item({ title: "[PROJECT NAME]", description: "[What it is + your part in it]" })
-      ]
-    },
-    {
-      id: "quest",
-      kind: "page",
-      style: "silver",
-      color: "#e8b04a",
-      icon: "sword",
-      title: "Quest log",
-      tag: "Work history",
-      rows: [
-        Row.Item({ title: "[ROLE] @ [COMPANY]", description: "[YEAR]-NOW. [What you shipped there]" }),
-        Row.Item({ title: "[ROLE] @ [COMPANY]", description: "[YEAR]-[YEAR]. [What you shipped there]" }),
-        Row.Item({ title: "[ROLE] @ [COMPANY]", description: "[YEAR]-[YEAR]. [What you shipped there]" })
-      ]
-    },
-    {
-      id: "inventory",
-      kind: "page",
-      style: "designer",
-      color: "#3d8f7a",
-      icon: "chest",
-      title: "Inventory",
-      tag: "Skills & tools",
-      rows: [
-        Row.Fact({ label: "Skills", value: "[Skill], [Skill], [Skill], [Skill]" }),
-        Row.Fact({ label: "Tools", value: "[Tool], [Tool], [Tool]" }),
-        Row.Paragraph({ text: "[A line on how you like to work.]" })
-      ]
-    },
-    {
-      id: "contact",
-      kind: "page",
-      style: "picture",
-      color: "#e27aa0",
-      icon: "heart",
-      title: "Contact",
-      tag: "Get in touch",
-      rows: [
-        Row.Fact({ label: "Email", value: "[YOU@EMAIL.COM]" }),
-        Row.Fact({ label: "Web", value: "[YOURSITE.COM]" }),
-        Row.Fact({ label: "Social", value: "[@YOURHANDLE]" }),
-        Row.Paragraph({ text: "[One line on what you would love to hear about.]" })
-      ]
-    },
-    {
-      id: "deuce",
-      kind: "game",
-      style: "textlabel",
-      color: "#ff8a3d",
-      icon: "joystick",
-      title: "Deuce",
-      tag: "Paddle duel",
-      rows: [
-        Row.Item({ title: "One player vs the CPU", description: "" }),
-        Row.Item({ title: "First to 7 points wins", description: "" }),
-        Row.Item({ title: "Smash through the center wall", description: "" })
-      ]
-    }
-  ]
+  cartridges: shelf.cartridges.slice(0, BOX_HOLDS),
+  designs: shelf.designs
 }
 
 /**

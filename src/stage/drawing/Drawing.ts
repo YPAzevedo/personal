@@ -4,7 +4,7 @@ import type { Tuning } from "#domain/Tuning"
 import type { Site } from "#site"
 import { ACESFilmicToneMapping, PCFSoftShadowMap, PerspectiveCamera, Scene as World, WebGLRenderer } from "three"
 import { type PinOptions, StageFact } from "../services/Stage.ts"
-import { LABEL_FONTS } from "./art/labels.js"
+import { LETTERING } from "./art/paint.ts"
 import { drawableOf } from "./drawable.ts"
 import type { Frame, Part, Report } from "./frame.ts"
 import { createKit } from "./models/kit.js"
@@ -27,7 +27,7 @@ const TAP_SLOP = 6 // px of movement before a press becomes a drag
 
 /** Labels, the playfield and the badge are painted on canvases, so they need their fonts first. */
 export const loadLettering = (): Promise<unknown> =>
-  Promise.all(LABEL_FONTS.map((font: string) => document.fonts.load(font)))
+  Promise.all(LETTERING.map((font) => document.fonts.load(font)))
 
 /**
  * The imperative edge of the app: Three.js, pointer events and the frame loop.
@@ -72,7 +72,7 @@ export class Drawing {
 
     const world = new World()
     const kit = createKit(T, renderer)
-    const drawables = new Map(site.cartridges.map((cartridge, index) => [cartridge.id, drawableOf(cartridge, index)]))
+    const drawables = new Map(site.cartridges.map((cartridge, index) => [cartridge.id, drawableOf(cartridge, index, site.designs[cartridge.design]!)]))
     const reachable = this.reaching = new Reaching(canvas, this.camera, pins)
     const size = () => this.size
     const pointer = () => reachable.pointer.inside ? reachable.pointer : { x: 0, y: 0 }

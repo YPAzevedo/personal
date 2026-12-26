@@ -3,13 +3,13 @@ import { Target } from "#domain/Target"
 import { animation, type Site } from "#site"
 import { Euler, Quaternion, type Scene as World, SpotLight, Vector3 } from "three"
 import { StageFact } from "../../services/Stage.ts"
-import { STYLES } from "../art/labels.js"
 import type { Drawable } from "../drawable.ts"
 import { approach, type Frame, type Part, type Reachable, type Report } from "../frame.ts"
 import { buildBox } from "../models/box.js"
 import { CartridgeFactory } from "../models/cartridge.js"
 import { fuse } from "../models/fuse.ts"
 import type { Kit } from "../models/kit.js"
+import { SHELLS } from "../models/shells.ts"
 import { ringCentre } from "../shots.ts"
 import { type Pose, Traveller, type Trip } from "./traveller.ts"
 
@@ -63,8 +63,8 @@ export const makeCartridges = (kit: Kit, world: World, options: {
       Raised: () => () => above,
       Held: () => () => above,
       Seated: () => {
-        const style = [...drawables.values()][index]?.style ?? "pocket"
-        const seat: Pose = { p: new Vector3(0, 0.132 - STYLES[style].h, 0.15), q: level }
+        const shell = [...drawables.values()][index]?.design.shell ?? "pocket"
+        const seat: Pose = { p: new Vector3(0, 0.132 - SHELLS[shell].h, 0.15), q: level }
         return () => seat
       }
     })

@@ -1,11 +1,15 @@
 import { type Cartridge, channelOf, Row } from "#domain/Cartridge"
+import type { Design } from "#domain/Design"
 import { hexMix } from "./canvas.js"
 
-/** A cartridge as the label and screen painters want it: capitals, short lines and a channel. */
-export const drawableOf = (cartridge: Cartridge, index: number) => {
+/** A cartridge as the model and the screen want it: dressed, in capitals, with short lines and a channel. */
+export const drawableOf = (cartridge: Cartridge, index: number, design: Design) => {
   let items = 0
   return {
     ...cartridge,
+    cartridge,
+    index,
+    design,
     title: cartridge.title.toUpperCase().slice(0, 18),
     tag: cartridge.tag.toUpperCase().slice(0, 24),
     ch: channelOf(index),
